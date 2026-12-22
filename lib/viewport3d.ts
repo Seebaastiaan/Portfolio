@@ -748,69 +748,6 @@ function buildJournal(kit: Kit): Model {
   return { root, center: [0, 0.6, 0], view: 1.55, yaw: -0.5, animate };
 }
 
-/* ── Fig. — a dense symmetric matrix collapsing to tridiagonal form ──── */
-
-function buildMatrix(kit: Kit): Model {
-  const root = new Group();
-  const n = 9;
-  const cell = 0.32;
-  const span = n * cell;
-
-  root.add(kit.box(span + 0.3, 0.06, span + 0.3, [0, 0.03, 0]));
-  const grid: V3[] = [];
-  for (let k = 0; k <= n; k++) {
-    const p = -span / 2 + k * cell;
-    grid.push([p, 0.062, -span / 2], [p, 0.062, span / 2]);
-    grid.push([-span / 2, 0.062, p], [span / 2, 0.062, p]);
-  }
-  root.add(kit.segments(grid, kit.thin));
-
-  // Deterministic entries, so A is the same symmetric matrix on every visit.
-  const entry = (i: number, j: number) => {
-    const [a, b] = [Math.min(i, j), Math.max(i, j)];
-    const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-    return x - Math.floor(x);
-  };
-
-  // One entry per bar: its height is the entry's magnitude.
-  const barGeometry = new BoxGeometry(cell * 0.62, 1, cell * 0.62);
-  barGeometry.translate(0, 0.5, 0);
-  const stampBar = kit.template(barGeometry);
-  const bars: { bar: Group; height: number; distance: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      const distance = Math.abs(i - j);
-      const height =
-        distance <= 1 ? 0.55 + entry(i, j) * 0.6 : 0.18 + entry(i, j) * 0.7;
-      const bar = stampBar();
-      bar.position.set((j - (n - 1) / 2) * cell, 0.06, (i - (n - 1) / 2) * cell);
-      root.add(bar);
-      bars.push({ bar, height, distance });
-    }
-  }
-
-  const smooth = (x: number) => {
-    const c = Math.min(Math.max(x, 0), 1);
-    return c * c * (3 - 2 * c);
-  };
-  // Dense → entries far from the diagonal vanish first → hold T → restore A.
-  const animate = (t: number) => {
-    const p = t % 9.5;
-    for (const { bar, height, distance } of bars) {
-      let keep = 1;
-      if (distance > 1) {
-        const start = 1.4 + ((n - 1 - distance) / (n - 3)) * 2.2;
-        keep = p < 7.8 ? 1 - smooth((p - start) / 0.8) : smooth((p - 7.8) / 1.2);
-      }
-      bar.visible = keep > 0.015;
-      bar.scale.y = Math.max(height * keep, 0.001);
-    }
-  };
-  animate(3.1);
-
-  return { root, center: [0, 0.4, 0], view: 1.7, yaw: -0.62, animate };
-}
-
 const builders: Record<ModelId, (kit: Kit) => Model> = {
   pitch: buildPitch,
   rail: buildRail,
@@ -818,7 +755,6 @@ const builders: Record<ModelId, (kit: Kit) => Model> = {
   ring: buildRing,
   steps: buildSteps,
   journal: buildJournal,
-  matrix: buildMatrix,
 };
 
 export interface Viewport {

@@ -1,10 +1,8 @@
 "use client";
 
-import { projects } from "@/lib/data";
 import { useState } from "react";
 
 const N = 9;
-const lanczosFigure = projects.findIndex((p) => p.id === "lanczos") + 1;
 const CELL = 20;
 const SIZE = N * CELL;
 const cells = Array.from({ length: N * N }, (_, k) => ({
@@ -13,8 +11,8 @@ const cells = Array.from({ length: N * N }, (_, k) => ({
 }));
 
 /**
- * Fig. 0 — a dense symmetric matrix reduced to tridiagonal form, the result
- * of a Lanczos iteration (see the Lanczos figure). Entries far from the diagonal vanish
+ * Fig. 0 — a dense symmetric matrix reduced to tridiagonal form.
+ * Entries far from the diagonal vanish
  * first; only the three-diagonal band survives.
  */
 export default function MatrixFigure() {
@@ -80,7 +78,7 @@ export default function MatrixFigure() {
       <figcaption className="mt-5 max-w-[340px]">
         <p className="anno text-ink-soft">
           A → T = QᵀAQ. A dense symmetric matrix reduced to its tridiagonal
-          band. Detail in Fig. {lanczosFigure}.
+          band.
         </p>
         <button
           type="button"

@@ -3,6 +3,10 @@ import FigureMedia from "./FigureMedia";
 import Measure from "./Measure";
 import { Split, Zone } from "./Zone";
 
+/** Width of the drawing column at each breakpoint; see `Split`. */
+const MEDIA_SIZES =
+  "(min-width: 1360px) 880px, (min-width: 1024px) calc(100vw - 480px), calc(100vw - 40px)";
+
 export default function Figures() {
   return (
     <Zone id="work" letter="B" label="Figures">
@@ -91,7 +95,7 @@ export default function Figures() {
           }
         >
           <Measure mode="wh">
-            <FigureMedia project={project} />
+            <FigureMedia project={project} sizes={MEDIA_SIZES} />
           </Measure>
         </Split>
       ))}

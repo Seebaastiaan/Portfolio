@@ -2,7 +2,7 @@
 
 import type { ModelId } from "@/lib/data";
 import type { Viewport } from "@/lib/viewport3d";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 const AUTO_SPIN = 0.22; // rad / s
 const RESUME_AFTER = 2500; // ms of rest after a drag before spinning again
@@ -15,23 +15,27 @@ const deg = (rad: number) =>
 /**
  * An orthographic 3D viewport: drag to orbit the model, like a CAD view.
  *
- * three.js is fetched the first time a figure comes near the screen. Each
+ * three.js is fetched the first time a model is mounted near the screen. Each
  * figure only holds a WebGL context while it is near, and only draws while it
  * is actually visible, so a page of figures costs about as much as one.
  */
 export default function ModelViewport({
   model,
   label,
+  onFail,
 }: {
   model: ModelId;
   label: string;
+  /** Called when the browser cannot draw the model. */
+  onFail: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const yawRef = useRef<HTMLSpanElement>(null);
   const elevationRef = useRef<HTMLSpanElement>(null);
   const axesRef = useRef<SVGGElement>(null);
-  const [status, setStatus] = useState<"idle" | "ready" | "failed">("idle");
+  const [status, setStatus] = useState<"idle" | "ready">("idle");
+  const fail = useEffectEvent(onFail);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -186,7 +190,7 @@ export default function ModelViewport({
       } catch {
         if (mine !== generation) return;
         unmount();
-        setStatus("failed");
+        fail();
       }
     };
 
@@ -226,12 +230,10 @@ export default function ModelViewport({
       <div ref={stageRef} className="absolute inset-0" />
       {status !== "ready" && (
         <p
-          aria-hidden={status === "idle"}
+          aria-hidden
           className="anno pointer-events-none absolute inset-0 grid place-items-center text-ink-soft"
         >
-          {status === "failed"
-            ? "3D view unavailable in this browser"
-            : "Loading model…"}
+          Loading model…
         </p>
       )}
 
