@@ -12,6 +12,8 @@
   --color-line: rgb(27 43 155 / 0.26);
   --color-grid: rgb(27 43 155 / 0.055);
   --color-accent: #e2412b;
+  /* The accent, dark enough to read as small lettering on paper. */
+  --color-accent-text: #c9321d;
 
   --font-sans:
     var(--font-archivo), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -50,7 +52,7 @@ body {
 }
 
 :focus-visible {
-  outline: 1px dashed var(--color-accent);
+  outline: 2px dashed var(--color-accent);
   outline-offset: 4px;
 }
 
@@ -77,9 +79,9 @@ body {
 /* Annotation lettering: every label, caption and callout. */
 .anno {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
@@ -146,6 +148,29 @@ body {
   color: var(--color-paper);
 }
 
+/* A pair of joined switches, for choosing between two views. */
+.toggle {
+  border: 1px solid var(--color-ink);
+  padding: 6px 12px;
+  background: var(--color-paper);
+  letter-spacing: inherit;
+  text-transform: inherit;
+  transition:
+    background-color 0.2s var(--ease-draft),
+    color 0.2s var(--ease-draft);
+}
+.toggle + .toggle {
+  border-left: 0;
+}
+.toggle[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.toggle:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 /* ── Dimension line  ├──── 640 PX ────┤ ────────────────────── */
 
 .dim {
@@ -170,7 +195,6 @@ body {
 }
 .dim > span {
   padding-inline: 10px;
-  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -230,7 +254,7 @@ body {
   border: 1.5px solid var(--color-accent);
   outline: 1px solid var(--color-accent);
   outline-offset: 3px;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   padding: 8px 12px;
   transform: rotate(-4deg);
   text-align: center;
@@ -257,18 +281,6 @@ body {
 .crosshair.v {
   width: 1px;
   height: 100vh;
-}
-
-/* ── Fig. 0 — the matrix collapses to its tridiagonal band ──── */
-
-@keyframes cell-off {
-  to {
-    opacity: 0.13;
-  }
-}
-.mx-off {
-  animation: cell-off 0.55s var(--ease-draft) forwards;
-  animation-delay: calc(1100ms + var(--d) * 150ms);
 }
 
 /* ── Load choreography: lines are drawn, then lettering lands ─ */
@@ -301,9 +313,5 @@ body {
   .draw-x,
   .land {
     animation: none;
-  }
-  .mx-off {
-    animation: none;
-    opacity: 0.13;
   }
 }
