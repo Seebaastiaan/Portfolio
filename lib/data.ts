@@ -281,9 +281,61 @@ export interface TapeQuestion {
 }
 
 export const tape: TapeQuestion[] = [
-  { question: "Tell me about yourself." },
-  { question: "Walk me through something you built." },
-  { question: "Why frontend?" },
+  {
+    question: "Tell me about yourself.",
+    answer: {
+      audio: "/room/tape/about-me.m4a",
+      captions: [
+        { at: 0.8, text: "Hi, I’m Sebastian, and I’m a frontend developer." },
+        { at: 4.7, text: "I like building things people can actually touch and play with." },
+        { at: 10.4, text: "This year I was part of the team that won the ISAC Sports Analytics Hackathon." },
+        { at: 16.1, text: "In this event I built an interface and a 3D lab where you can see how every pitch moves." },
+        { at: 24.1, text: "Also in this year I made DiskFull, a Mac app, completely on my own," },
+        { at: 30, text: "and I published a game on Roblox." },
+        { at: 32.3, text: "Now I’m looking for an internship or a junior role," },
+        { at: 35.4, text: "and a team where I can learn from people who care about the details." },
+        { at: 39.9, text: "And thanks for sitting down. Feel free to look around." },
+      ],
+    },
+  },
+  {
+    question: "Walk me through something you built.",
+    answer: {
+      audio: "/room/tape/stuffplus.m4a",
+      captions: [
+        { at: 0.8, text: "Let me tell you about Stuff+," },
+        { at: 3.3, text: "the program that won the hackathon from ISAC, the Sports Analytics Hackathon." },
+        { at: 9.4, text: "So we had three seasons of pitch-by-pitch data from the Mexican baseball league." },
+        { at: 15.3, text: "First of all, I helped clean and process this data so the model could be trained." },
+        { at: 22.3, text: "But a table full of numbers doesn’t tell you much about a pitch." },
+        { at: 26.7, text: "So I built the interface in React, and a 3D lab with three.js." },
+        { at: 32.7, text: "So you pick a pitch, you throw it, and you watch it move from different cameras," },
+        { at: 38, text: "with its score right next to it." },
+        { at: 41.2, text: "What I took from that is, I think, that good data still needs a good interface." },
+        { at: 49.8, text: "So that project is on the TV in the middle, if you want to try it." },
+      ],
+    },
+  },
+  {
+    question: "Why frontend?",
+    answer: {
+      audio: "/room/tape/why-frontend.m4a",
+      captions: [
+        { at: 0.8, text: "Because it’s the part people actually meet." },
+        { at: 4.6, text: "For example, in 2024 I built the frontend for UxerSii." },
+        { at: 9.5, text: "This is an app that helps rescue food before it’s thrown away." },
+        { at: 14.7, text: "We recorded people using it, and I saw them get stuck on things that seemed obvious to me." },
+        { at: 20.5, text: "So, because I was the developer, no?" },
+        { at: 24.3, text: "We changed the design, and interaction times dropped by 30%." },
+        { at: 30, text: "This was the same app, the same idea, just easier to use." },
+        { at: 34.9, text: "That’s when it clicked for me." },
+        { at: 37.3, text: "I like that you can watch someone use your work" },
+        { at: 40.7, text: "and know right away if you got it right." },
+        { at: 43.7, text: "So I built this room. This is my room." },
+        { at: 46.4, text: "This is my way to show you that." },
+      ],
+    },
+  },
 ];
 
 /** Listed in brief under the figures. */

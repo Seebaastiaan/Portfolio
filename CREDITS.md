@@ -29,7 +29,7 @@ Everything in the interview room that was not made for it, and where it comes fr
 
 - The tape recorder, hard disk, wooden crate, luchador mask, painted egg, window, shelves, folder and mug were modelled by script in Blender.
 - The labels, the interview notes, the imaginary rail map, the mask's design and the city outside the window were drawn for this site.
-- Every sound is generated in the browser ([`components/room/sound.ts`](components/room/sound.ts)). There are no recordings.
+- Every sound is generated in the browser ([`components/room/sound.ts`](components/room/sound.ts)). The only recordings are the three answers on the tape, in Sebastian's own voice.
 - The videos on the televisions show the projects' own interfaces. DiskFull's is an excerpt from its product video.
 
 ## Software shipped with the room
