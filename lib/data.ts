@@ -200,10 +200,10 @@ export const projects: Project[] = [
       width: 768,
       height: 432,
     },
-    // The still stays until there is a recording of the game.
     clip: {
+      src: "/room/clips/luchador.mp4",
       poster: "/room/clips/luchador.jpg",
-      alt: "The game’s key art: a Roblox character runs from masked wrestlers with a glowing egg.",
+      alt: "The player steals an egg, runs from the wrestler who wakes up and escapes, then opens the training upgrades, the season pass and the shop.",
     },
     techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
     liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
@@ -214,7 +214,7 @@ export const projects: Project[] = [
     title: "UxerSii",
     tagline: "Less food waste, by donation and detection.",
     description:
-      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model.",
+      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model. In 2026 I redesigned its landing page.",
     year: "2024",
     role: "Frontend developer",
     award: "3rd place nationwide — Best High School Prototype",
@@ -229,10 +229,12 @@ export const projects: Project[] = [
     clip: {
       src: "/room/clips/uxersii.mp4",
       poster: "/room/clips/uxersii.jpg",
-      alt: "The home page scrolling through its food categories and banners.",
+      alt: "The redesigned landing page: a market stall, a photo of an apple that rots as a slider moves, and a map of the pickup points.",
     },
     model: "crate",
     techStack: ["React", "AI image detection", "Usability testing"],
+    liveUrl: "https://github.com/Seebaastiaan/uxersii-redesign",
+    liveLabel: "See the redesign",
   },
   {
     id: "learnquest",
