@@ -280,18 +280,6 @@ body {
   height: 100vh;
 }
 
-/* ── Fig. 0 — the matrix collapses to its tridiagonal band ──── */
-
-@keyframes cell-off {
-  to {
-    opacity: 0.13;
-  }
-}
-.mx-off {
-  animation: cell-off 0.55s var(--ease-draft) forwards;
-  animation-delay: calc(1100ms + var(--d) * 150ms);
-}
-
 /* ── Load choreography: lines are drawn, then lettering lands ─ */
 
 @keyframes draw-x {
@@ -322,9 +310,5 @@ body {
   .draw-x,
   .land {
     animation: none;
-  }
-  .mx-off {
-    animation: none;
-    opacity: 0.13;
   }
 }
