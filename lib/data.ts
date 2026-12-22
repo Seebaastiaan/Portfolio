@@ -342,7 +342,7 @@ export const skills: { group: string; items: string[] }[] = [
 ];
 
 export const navigation = [
-  { label: "Work", href: "/#work" },
-  { label: "Materials", href: "/#materials" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Work", href: "/work#figures" },
+  { label: "Materials", href: "/work#materials" },
+  { label: "Contact", href: "/work#contact" },
 ];

@@ -11,8 +11,8 @@ export default function SheetHeader({
   return (
     <header className="sticky top-0 z-40 flex h-[var(--header-h)] items-stretch border-b border-line bg-paper">
       <Link
-        href="/#top"
-        aria-label={`${sheet.number}, back to top`}
+        href="/"
+        aria-label={`${sheet.number}, front page`}
         className="anno flex items-center border-r border-line px-5 font-medium transition-colors hover:text-accent sm:px-8 lg:w-[44px] lg:justify-center lg:px-0"
       >
         <span className="lg:hidden">{sheet.number}</span>
