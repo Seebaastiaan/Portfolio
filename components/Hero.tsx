@@ -13,6 +13,9 @@ export default function Hero() {
       <div className="grid lg:grid-cols-2">
         <div className="min-w-0 px-5 pb-8 pt-6 sm:px-8 lg:px-12 lg:py-8">
           <div className="@container">
+            <p className="anno land mb-1 font-medium sm:hidden">
+              {personalInfo.role}
+            </p>
             <p className="anno land flex items-start gap-2.5">
               <span
                 aria-hidden

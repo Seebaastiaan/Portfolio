@@ -12,7 +12,7 @@ export default function SheetHeader({
     <header className="sticky top-0 z-40 flex h-[var(--header-h)] items-stretch border-b border-line bg-paper">
       <Link
         href="/#top"
-        aria-label="Sebastian Jara — back to top"
+        aria-label={`${sheet.number}, back to top`}
         className="anno flex items-center border-r border-line px-5 font-medium transition-colors hover:text-accent sm:px-8 lg:w-[44px] lg:justify-center lg:px-0"
       >
         <span className="lg:hidden">{sheet.number}</span>
@@ -28,7 +28,11 @@ export default function SheetHeader({
       <nav aria-label="Primary" className="flex min-w-0 flex-1 items-center">
         <ul className="anno flex w-full items-center justify-end gap-5 px-5 sm:gap-8 sm:px-8 lg:justify-start lg:px-12">
           {navigation.map((item) => (
-            <li key={item.href}>
+            <li
+              key={item.href}
+              // On a phone the résumé needs the room more than the stack does.
+              className={item.label === "Materials" ? "max-sm:hidden" : undefined}
+            >
               <Link
                 href={item.href}
                 className="block py-3 transition-colors hover:text-accent"
@@ -37,7 +41,7 @@ export default function SheetHeader({
               </Link>
             </li>
           ))}
-          <li className="hidden sm:block">
+          <li>
             <a
               href={socialLinks.resume}
               target="_blank"
