@@ -57,6 +57,17 @@ export interface VideoMedia {
   height: number;
 }
 
+/**
+ * What the project's own page tells, in Sebastian's words. A part without an
+ * answer is left out of the page.
+ */
+export interface CaseStudy {
+  problem?: string;
+  contribution?: string;
+  decision?: string;
+  change?: string;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -70,6 +81,8 @@ export interface Project {
   media: ImageMedia | VideoMedia;
   /** Optional second view of the figure. */
   model?: ModelId;
+  /** Once it has any part, the figure on the home page links to /work/[id]. */
+  caseStudy?: CaseStudy;
   techStack: string[];
   githubUrl?: string;
   liveUrl?: string;
@@ -329,7 +342,7 @@ export const skills: { group: string; items: string[] }[] = [
 ];
 
 export const navigation = [
-  { label: "Work", href: "#work" },
-  { label: "Materials", href: "#materials" },
-  { label: "Contact", href: "#contact" },
+  { label: "Work", href: "/#work" },
+  { label: "Materials", href: "/#materials" },
+  { label: "Contact", href: "/#contact" },
 ];

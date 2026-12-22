@@ -1,4 +1,5 @@
 import { moreWork, projects, type Project } from "@/lib/data";
+import Link from "next/link";
 import FigureMedia from "./FigureMedia";
 import LoopVideo from "./LoopVideo";
 import Measure from "./Measure";
@@ -52,6 +53,16 @@ function Figure({ project, number }: { project: Project; number: number }) {
         <div className="mt-6 md:max-lg:mt-0">
           <ProjectFacts project={project} />
           <ProjectLinks project={project} className="mt-3" />
+          {project.caseStudy && (
+            <Link
+              href={`/work/${project.id}`}
+              className="anno link inline-block py-2"
+            >
+              Read the case
+              <span className="sr-only"> — {project.title}</span>{" "}
+              <span aria-hidden>→</span>
+            </Link>
+          )}
         </div>
       </div>
     </article>
