@@ -4,7 +4,15 @@
  */
 import type { RoomState, View } from "@/lib/room";
 import type { PerspectiveCamera } from "three";
-import { EYE, LOOK_PITCH, LOOK_YAW, tvSlots, type TvSlot } from "./layout";
+import {
+  BEHIND,
+  EYE,
+  LOOK_PITCH,
+  LOOK_YAW,
+  type Spot,
+  STANDING_EYE,
+  tvSpots,
+} from "./layout";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 const clamp = (v: number, min: number, max: number) =>
@@ -38,8 +46,8 @@ const SECONDS: Record<View, number> = {
   lobby: 1.2,
   seated: 0.8,
   focus: 0.9,
-  standing: 1,
-  terminal: 0.9,
+  standing: 1.5,
+  terminal: 1.1,
 };
 const SIT_DOWN = 1.8;
 
@@ -55,12 +63,17 @@ const LOOK_SPEED = 5;
 /** Below this the view counts as still, and the room stops drawing. */
 const STILL = 0.0004;
 
+/** From the chair, the desk and the lowest televisions fit in one look. */
+const SEAT_PITCH = deg(-7.5);
+/** Standing, the visitor looks down at a low table. */
+const STANDING = { x: 0.1, z: -0.1, pitch: deg(-14) };
+
 const ease = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
 /** Wide enough to see all three bays, up to the point where it distorts. */
 function seatFov(aspect: number) {
-  return clamp(2 * Math.atan(Math.tan(deg(38)) / aspect), deg(44), deg(70));
+  return clamp(2 * Math.atan(Math.tan(deg(40)) / aspect), deg(46), deg(70));
 }
 
 /** How hard the pointer pushes against an edge, −1 to 1. */
@@ -73,8 +86,8 @@ const clampPitch = (v: number) => clamp(v, -LOOK_PITCH, LOOK_PITCH);
 /** On an upright phone the chair sits further back, so the side bays peek in. */
 const seatBack = (aspect: number) => (aspect < 1 ? 0.5 : 0);
 
-/** Straight in front of a screen, close enough for it to fill the free area. */
-function facing(slot: TvSlot, frame: Frame): Pose {
+/** In front of something, close enough for it to fill the free area. */
+function facing(spot: Spot, frame: Frame): Pose {
   const { width, height, top, right, bottom } = frame;
   const aspect = width / height;
   const freeW = width - right;
@@ -83,18 +96,17 @@ function facing(slot: TvSlot, frame: Frame): Pose {
 
   const pixels = Math.min(
     freeH * 0.84,
-    (freeW * 0.88 * slot.height) / slot.width,
+    (freeW * 0.88 * spot.height) / spot.width,
   );
-  const distance =
-    (slot.height * height) / (pixels * 2 * Math.tan(fov / 2));
-  const reach = slot.reach - distance;
+  const distance = (spot.height * height) / (pixels * 2 * Math.tan(fov / 2));
+  const { yaw, pitch = 0 } = { yaw: spot.yaw, pitch: spot.from ?? spot.pitch };
 
   return {
-    x: Math.sin(slot.angle) * reach,
-    y: slot.y,
-    z: -Math.cos(slot.angle) * reach,
-    yaw: slot.angle,
-    pitch: 0,
+    x: spot.x - Math.sin(yaw) * Math.cos(pitch) * distance,
+    y: spot.y - Math.sin(pitch) * distance,
+    z: spot.z + Math.cos(yaw) * Math.cos(pitch) * distance,
+    yaw,
+    pitch,
     fov,
     shiftX: -right / width,
     shiftY: (bottom - top) / height,
@@ -109,7 +121,7 @@ const ahead = (): Direction => ({ yaw: 0, pitch: 0 });
 
 export class RoomCamera {
   private view: View = "lobby";
-  private slot: TvSlot = tvSlots[0];
+  private spot: Spot = tvSpots[0];
   private from: Pose | null = null;
   private now: Pose | null = null;
   private progress = 1;
@@ -125,10 +137,11 @@ export class RoomCamera {
   private seatZ = 0;
 
   /** Start travelling to a view. `cut` jumps there instead. */
-  go(state: RoomState, slot: TvSlot | undefined, cut: boolean) {
-    if (state.view === this.view && (!slot || slot === this.slot)) return;
+  go(state: RoomState, spot: Spot | undefined, cut: boolean) {
+    if (state.view === this.view && (!spot || spot === this.spot)) return;
     this.push = ahead();
-    if (this.view === "lobby") {
+    // Standing up turns round, so what was ahead no longer is.
+    if (this.view === "lobby" || this.isUp() || state.view === "standing") {
       this.look = ahead();
       this.turn = ahead();
       this.lean = ahead();
@@ -136,16 +149,24 @@ export class RoomCamera {
     this.seconds =
       this.view === "lobby" && state.view === "seated"
         ? SIT_DOWN
-        : SECONDS[state.view];
+        : this.isUp() && state.view === "focus"
+          ? SECONDS.standing
+          : SECONDS[state.view];
     this.view = state.view;
-    if (slot) {
-      this.slot = slot;
-      // Come back looking at the television that was open.
-      this.lookAt(slot);
-      this.look = { ...this.turn };
+    if (spot) {
+      this.spot = spot;
+      // Come back looking at whatever was open.
+      if (!this.isUp()) {
+        this.lookAt(spot);
+        this.look = { ...this.turn };
+      }
     }
     this.from = this.now;
     this.progress = cut ? 1 : 0;
+  }
+
+  private isUp() {
+    return this.view === "standing" || this.view === "terminal";
   }
 
   /**
@@ -183,15 +204,19 @@ export class RoomCamera {
     };
   }
 
-  lookAt(slot: TvSlot) {
-    const across = Math.sin(slot.angle) * slot.reach;
-    const forward = Math.cos(slot.angle) * slot.reach + this.seatZ;
+  lookAt(spot: Spot) {
+    const up = this.isUp();
+    const [x, y, z, yaw, pitch] = up
+      ? [STANDING.x, STANDING_EYE, STANDING.z, BEHIND, STANDING.pitch]
+      : [0, EYE, this.seatZ, 0, SEAT_PITCH];
+    const across = spot.x - x;
+    const forward = z - spot.z;
     this.lean = ahead();
     this.push = ahead();
     this.turn = {
-      yaw: clampYaw(Math.atan(across / forward)),
+      yaw: clampYaw(Math.atan2(across, forward) - yaw),
       pitch: clampPitch(
-        Math.atan((slot.y - EYE) / Math.hypot(across, forward)),
+        Math.atan((spot.y - y) / Math.hypot(across, forward)) - pitch,
       ),
     };
   }
@@ -208,20 +233,34 @@ export class RoomCamera {
         return {
           x: 0,
           y: 1.72,
-          z: 2.5,
+          z: 2.6,
           yaw: 0,
-          pitch: deg(-6),
+          pitch: deg(-7),
           fov,
           shiftX: aspect > 1 ? 0.42 : 0,
           shiftY: aspect > 1 ? 0 : 0.42,
         };
       case "focus":
-        return facing(this.slot, frame);
-      case "seated":
-        return { x: 0, y: EYE, z: this.seatZ, ...this.look, ...centred };
-      case "standing":
       case "terminal":
-        return { x: 0, y: 1.65, z: 0.2, ...this.look, ...centred };
+        return facing(this.spot, frame);
+      case "seated":
+        return {
+          x: 0,
+          y: EYE,
+          z: this.seatZ,
+          yaw: this.look.yaw,
+          pitch: this.look.pitch + SEAT_PITCH,
+          ...centred,
+        };
+      case "standing":
+        return {
+          x: STANDING.x,
+          y: STANDING_EYE,
+          z: STANDING.z,
+          yaw: BEHIND + this.look.yaw,
+          pitch: this.look.pitch + STANDING.pitch,
+          ...centred,
+        };
     }
   }
 
@@ -264,7 +303,7 @@ export class RoomCamera {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
 
-    const canLook = this.view !== "lobby" && this.view !== "focus";
+    const canLook = this.view === "seated" || this.view === "standing";
     return this.progress < 1 || (looking && canLook);
   }
 }

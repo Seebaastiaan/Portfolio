@@ -2,170 +2,111 @@
 
 import type { RoomState } from "@/lib/room";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { type RefObject, useEffect, useRef, useState } from "react";
 import {
-  Color,
-  type MeshBasicMaterial,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  AgXToneMapping,
+  Matrix4,
+  type Mesh,
   type PerspectiveCamera,
+  type Texture,
   Vector3,
+  VideoTexture,
 } from "three";
+import { type Atlas, loadPicture, loadRoom, type RoomAssets } from "./assets";
 import { RoomCamera } from "./camera";
-import { tvSlots, type TvSlot } from "./layout";
+import { type Spot, spotOf, TERMINAL } from "./layout";
+import {
+  bakedMaterial,
+  cityMaterial,
+  createGlow,
+  screenMaterial,
+  terminalMaterial,
+} from "./materials";
+
+/** What a television shows: a still, and a clip once it is open. */
+export interface Channel {
+  id: string;
+  poster: string;
+  clip: string;
+}
 
 export interface SceneProps {
   state: RoomState;
-  /** Project ids, in the order of the television slots. */
-  tvs: string[];
-  /** The television under the pointer or the keyboard focus. */
+  /** In the order of the television slots. */
+  channels: Channel[];
+  /** What is under the pointer or the keyboard focus. */
   active: string | null;
   /** Set when that came from the keyboard, so the view turns to it. */
   lookAtActive: boolean;
   /** Jump between views instead of travelling. */
   cut: boolean;
+  /** Whether the open television plays its clip. */
+  playing: boolean;
+  /** Whether the reels of the recorder turn. */
+  tape: boolean;
   /** Receives the pointer: the element that covers the room. */
   stage: RefObject<HTMLElement | null>;
   panel: RefObject<HTMLElement | null>;
-  /** One element per television, kept exactly over its screen. */
-  screens: RefObject<(HTMLElement | null)[]>;
+  /** The elements kept exactly over things in the room, by target. */
+  covers: RefObject<Map<string, HTMLElement>>;
   onReady: () => void;
   onLost: () => void;
   onDrag: () => void;
+  /** A television has just come on. */
+  onPower: (index: number) => void;
 }
 
 const HEADER = 52;
+/** The strip at the bottom that holds a single button. */
+const FOOT = 76;
 /** Pixels a finger may wander and still count as a tap. */
 const TAP = 8;
 
-const SCREEN_OFF = new Color("#0b0c10");
-const SCREEN_ON = new Color("#767d93");
-const SCREEN_ACTIVE = new Color("#c9ccd6");
+/** Seconds from sitting down until the first set comes on, and between sets. */
+const FIRST_SET = 1.1;
+const NEXT_SET = 0.32;
+const WARM_UP = 0.9;
 
-type V3 = [number, number, number];
+/** The colour each group of sets throws on the room: middle, left and right. */
+const THROW = [
+  new Vector3(0.62, 0.72, 0.78),
+  new Vector3(0.78, 0.88, 1.05),
+  new Vector3(0.98, 1.02, 1.12),
+];
+const GROUPS = [[0], [1, 2], [3, 4]];
 
-function Box({ size, at, tone = "#4a4d57" }: { size: V3; at: V3; tone?: string }) {
-  return (
-    <mesh position={at}>
-      <boxGeometry args={size} />
-      <meshLambertMaterial color={tone} />
-    </mesh>
-  );
-}
+const REEL_SPEED = 2.4;
 
-function Television({
-  slot,
-  glass,
-}: {
-  slot: TvSlot;
-  glass: (material: MeshBasicMaterial | null) => void;
-}) {
-  const { angle, reach, y, width, height } = slot;
-  const knobs = 0.13;
-  const rim = 0.05;
-
-  return (
-    <group
-      position={[Math.sin(angle) * reach, y, -Math.cos(angle) * reach]}
-      rotation-y={-angle}
-    >
-      <Box
-        size={[width + rim * 2 + knobs, height + rim * 2, 0.42]}
-        at={[knobs / 2, 0, -0.22]}
-        tone="#5b5f6b"
-      />
-      <mesh>
-        <planeGeometry args={[width, height]} />
-        <meshBasicMaterial ref={glass} color={SCREEN_OFF} />
-      </mesh>
-    </group>
-  );
-}
-
-/** One bay of shelving, turned to face the seat like the televisions on it. */
-function Bay({ slots }: { slots: TvSlot[] }) {
-  const { angle, reach } = slots[0];
-  const width = Math.max(...slots.map((s) => s.width)) + 0.36;
-
-  return (
-    <group
-      position={[Math.sin(angle) * reach, 0, -Math.cos(angle) * reach]}
-      rotation-y={-angle}
-    >
-      {slots.map((s) => (
-        <Box
-          key={s.y}
-          size={[width, 0.03, 0.5]}
-          at={[0.065, s.y - s.height / 2 - 0.065, -0.24]}
-        />
-      ))}
-      <Box size={[width, 0.03, 0.5]} at={[0.065, 1.86, -0.24]} />
-      {[-1, 1].map((side) => (
-        <Box
-          key={side}
-          size={[0.03, 1.86, 0.5]}
-          at={[0.065 + (side * width) / 2, 0.93, -0.24]}
-        />
-      ))}
-    </group>
-  );
-}
-
-function Furniture() {
-  const legs = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x, z] as const));
-
-  return (
-    <>
-      <mesh rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[16, 16]} />
-        <meshLambertMaterial color="#2b2d34" />
-      </mesh>
-      <mesh position={[0, 3, -3.1]}>
-        <planeGeometry args={[16, 6]} />
-        <meshLambertMaterial color="#30323a" />
-      </mesh>
-
-      {/* Table */}
-      <Box size={[1.5, 0.04, 0.7]} at={[0, 0.72, -0.9]} tone="#6a6e7a" />
-      {legs.map(([x, z]) => (
-        <Box
-          key={`${x}${z}`}
-          size={[0.05, 0.7, 0.05]}
-          at={[x * 0.7, 0.35, -0.9 + z * 0.3]}
-        />
-      ))}
-
-      {/* The interviewer's chair */}
-      <Box size={[0.46, 0.05, 0.44]} at={[0, 0.45, 0.1]} tone="#6a6e7a" />
-      <Box size={[0.46, 0.42, 0.04]} at={[0, 0.76, 0.32]} tone="#6a6e7a" />
-      {legs.map(([x, z]) => (
-        <Box
-          key={`${x}${z}`}
-          size={[0.04, 0.45, 0.04]}
-          at={[x * 0.2, 0.225, 0.1 + z * 0.19]}
-        />
-      ))}
-    </>
-  );
-}
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 const corner = new Vector3();
 
-/** Keep a DOM element over a screen, wherever the camera has put it. */
+/** Keep a DOM element over something, wherever the camera has put it. */
 function cover(
   element: HTMLElement,
-  slot: TvSlot,
+  spot: Spot,
   camera: PerspectiveCamera,
   width: number,
   height: number,
 ) {
+  const { yaw, pitch } = spot;
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const sx of [-0.5, 0.5]) {
     for (const sy of [-0.5, 0.5]) {
-      const across = sx * slot.width;
+      const across = sx * spot.width;
+      const along = sy * spot.height;
       corner
         .set(
-          Math.sin(slot.angle) * slot.reach + Math.cos(slot.angle) * across,
-          slot.y + sy * slot.height,
-          -Math.cos(slot.angle) * slot.reach + Math.sin(slot.angle) * across,
+          spot.x + Math.cos(yaw) * across - Math.sin(yaw) * Math.sin(pitch) * along,
+          spot.y + Math.cos(pitch) * along,
+          spot.z + Math.sin(yaw) * across + Math.cos(yaw) * Math.sin(pitch) * along,
         )
         .project(camera);
       if (corner.z > 1) return; // behind the camera
@@ -182,42 +123,151 @@ function cover(
   element.style.height = `${(bottom - top).toFixed(1)}px`;
 }
 
+/**
+ * Lowers the resolution when the device cannot keep up. It only looks at
+ * frames in a row, because the room stops drawing when nothing moves.
+ */
+function useSteadyPace(onSlow: (dpr: number) => void) {
+  const pace = useRef({ frames: 0, seconds: 0 });
+
+  return useCallback(
+    (delta: number, dpr: number) => {
+      const p = pace.current;
+      p.frames += 1;
+      p.seconds += delta;
+      if (p.frames < 30) return;
+      const fps = p.frames / p.seconds;
+      pace.current = { frames: 0, seconds: 0 };
+      if (fps < 45 && dpr > 0.6) onSlow(Math.max(0.6, dpr * 0.8));
+    },
+    [onSlow],
+  );
+}
+
 function Room({
+  assets,
   state,
-  tvs,
+  channels,
   active,
   lookAtActive,
   cut,
+  playing,
+  tape,
   stage,
   panel,
-  screens,
+  covers,
   onReady,
   onDrag,
-}: SceneProps) {
+  onPower,
+  onSlow,
+}: Omit<SceneProps, "onLost"> & {
+  assets: RoomAssets;
+  onSlow: (dpr: number) => void;
+}) {
+  const { view, target } = state;
+  const gl = useThree((three) => three.gl);
   const invalidate = useThree((three) => three.invalidate);
+  const keepPace = useSteadyPace(onSlow);
   const [rig] = useState(() => new RoomCamera());
-  const glass = useRef<(MeshBasicMaterial | null)[]>([]);
+
+  const tvs = useMemo(() => channels.map(({ id }) => id), [channels]);
+  const { glow, baked, city, laptop, screens } = useMemo(() => {
+    const glow = createGlow();
+    const { light } = assets;
+    const bake = (name: Atlas) =>
+      bakedMaterial(light[name].base, light[name].glow, glow);
+    return {
+      glow,
+      baked: { wall: bake("wall"), desk: bake("desk"), room: bake("room") },
+      city: cityMaterial(assets.city),
+      laptop: terminalMaterial(),
+      screens: channels.map((_, i) => screenMaterial(i + 1)),
+    };
+  }, [assets, channels]);
+
   /** Seconds since the visitor sat down; the televisions start one by one. */
   const seatedFor = useRef(0);
+  const lit = useRef(0);
   const drawn = useRef(false);
   const resting = useRef(true);
+  const reels = useRef<(Mesh | null)[]>([]);
+  const turned = useRef(0);
+  const posters = useRef<(Texture | null)[]>([]);
 
   useEffect(() => {
-    rig.go(state, tvSlots[tvs.indexOf(state.tv ?? "")], cut);
+    rig.go(state, spotOf(state.target, tvs), cut);
     invalidate();
   }, [rig, state, tvs, cut, invalidate]);
 
   useEffect(() => {
-    const slot = tvSlots[tvs.indexOf(active ?? "")];
-    if (slot && lookAtActive) rig.lookAt(slot);
+    const spot = spotOf(active, tvs);
+    if (spot && lookAtActive) rig.lookAt(spot);
     invalidate();
   }, [rig, active, lookAtActive, tvs, invalidate]);
 
+  useEffect(() => invalidate(), [tape, invalidate]);
+
+  // The stills can come after the room: the televisions start switched off.
+  useEffect(() => {
+    let gone = false;
+    channels.forEach(async ({ poster }, i) => {
+      const texture = await loadPicture(poster, gl).catch(() => null);
+      if (gone || !texture) return texture?.dispose();
+      posters.current[i] = texture;
+      screens[i].uniforms.picture.value ??= texture;
+      invalidate();
+    });
+    return () => {
+      gone = true;
+    };
+  }, [channels, screens, gl, invalidate]);
+
+  // Only the open television plays, and its frames are what redraws the room.
+  const open = view === "focus" ? tvs.indexOf(target ?? "") : -1;
+  const video = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    if (open < 0) return;
+    const { picture } = screens[open].uniforms;
+    const stills = posters.current;
+    const element = document.createElement("video");
+    element.muted = true;
+    element.loop = true;
+    element.playsInline = true;
+    element.src = channels[open].clip;
+    const texture = new VideoTexture(element);
+    texture.flipY = false;
+    let frame = 0;
+    const onFrame = () => {
+      picture.value = texture;
+      invalidate();
+      frame = element.requestVideoFrameCallback(onFrame);
+    };
+    frame = element.requestVideoFrameCallback(onFrame);
+    video.current = element;
+
+    return () => {
+      video.current = null;
+      element.cancelVideoFrameCallback(frame);
+      element.pause();
+      element.removeAttribute("src");
+      element.load();
+      picture.value = stills[open] ?? null;
+      texture.dispose();
+      invalidate();
+    };
+  }, [open, channels, screens, invalidate]);
+
+  useEffect(() => {
+    if (open < 0) return;
+    // Refused by a browser that saves power: the still stays.
+    if (playing) video.current?.play().catch(() => {});
+    else video.current?.pause();
+  }, [open, playing]);
+
   // A mouse looks by moving; a finger looks by dragging.
-  const { view } = state;
   useEffect(() => {
     const element = stage.current;
-    if (!element || view !== "seated") return;
+    if (!element || (view !== "seated" && view !== "standing")) return;
 
     let finger: { id: number; x: number; y: number; far: boolean } | null = null;
     let dragged = false;
@@ -277,45 +327,109 @@ function Room({
     };
   }, [rig, stage, view, invalidate, onDrag]);
 
-  useFrame(({ camera, size }, delta) => {
+  // The reels were modelled in place; turn them about their own middle.
+  const spindles = useMemo(
+    () =>
+      ["ReelL", "ReelR"].map((name) => {
+        const { geometry, matrix } = assets.pieces.get(name)!;
+        geometry.computeBoundingBox();
+        return {
+          matrix,
+          middle: geometry.boundingBox!.getCenter(new Vector3()).applyMatrix4(matrix),
+          axis: new Vector3().setFromMatrixColumn(matrix, 1).normalize(),
+        };
+      }),
+    [assets],
+  );
+
+  useFrame(({ camera, size, viewport }, delta) => {
     // After a rest the first delta covers the whole pause. While moving it is
     // real time, so a slow device drops frames instead of slowing down.
-    const dt = resting.current ? 1 / 60 : Math.min(delta, 1 / 4);
+    const rested = resting.current;
+    const dt = rested ? 1 / 60 : Math.min(delta, 1 / 4);
     const { width, height } = size;
     if (!width || !height) return;
+    const lens = camera as PerspectiveCamera;
+    const upright = width < height;
 
-    const open = view === "focus" ? panel.current : null;
-    const beside = open !== null && open.offsetWidth < width * 0.75;
+    const sheet = view === "focus" ? panel.current : null;
+    const beside = sheet !== null && sheet.offsetWidth < width * 0.75;
+    // Below the laptop there is a button, or a phone's keyboard.
+    const below = view !== "terminal" ? 0 : upright ? height * 0.45 : FOOT;
     const moving = rig.update(
-      camera as PerspectiveCamera,
+      lens,
       {
         width,
         height,
         top: HEADER,
-        right: open && beside ? width - open.offsetLeft : 0,
-        bottom: open && !beside ? height - open.offsetTop : 0,
+        right: sheet && beside ? width - sheet.offsetLeft : 0,
+        bottom: sheet && !beside ? height - sheet.offsetTop : below,
       },
       dt,
     );
 
-    seatedFor.current = view === "lobby" ? 0 : seatedFor.current + dt;
-    let warming = false;
-    tvs.forEach((id, i) => {
-      const material = glass.current[i];
-      const element = screens.current[i];
-      if (element) {
-        cover(element, tvSlots[i], camera as PerspectiveCamera, width, height);
-      }
-      if (!material) return;
-      const wait = cut ? 0 : 1.1 + i * 0.25;
-      const on = Math.min(1, Math.max(0, (seatedFor.current - wait) / 0.2));
-      if (view !== "lobby" && on < 1) warming = true;
-      material.color
-        .copy(SCREEN_OFF)
-        .lerp(id === active || id === state.tv ? SCREEN_ACTIVE : SCREEN_ON, on);
+    covers.current.forEach((element, id) => {
+      const spot = spotOf(id, tvs);
+      if (spot) cover(element, spot, lens, width, height);
     });
 
-    resting.current = !moving && !warming;
+    seatedFor.current = view === "lobby" ? 0 : seatedFor.current + dt;
+    let busy = false;
+    const power = screens.map(({ uniforms }, i) => {
+      const wait = cut ? 0 : FIRST_SET + i * NEXT_SET;
+      const on =
+        view === "lobby" ? 0 : clamp01((seatedFor.current - wait) / WARM_UP);
+      if (on > 0 && lit.current === i) {
+        lit.current = i + 1;
+        onPower(i);
+      }
+      uniforms.power.value = on;
+      if (view !== "lobby" && on < 1) busy = true;
+
+      // The static clears for the set being looked at.
+      const wanted = i === open || tvs[i] === active ? 1 : 0;
+      const close = i === open ? 1 : 0;
+      const step = cut ? 1 : 1 - Math.exp(-dt * 7);
+      for (const [key, goal] of [
+        ["tuned", wanted],
+        ["near", close],
+      ] as const) {
+        const uniform = uniforms[key];
+        uniform.value += (goal - uniform.value) * step;
+        if (Math.abs(goal - uniform.value) < 0.004) uniform.value = goal;
+        else busy = true;
+      }
+      return on;
+    });
+    if (view === "lobby") lit.current = 0;
+
+    const animating = moving || busy;
+    GROUPS.forEach((members, g) => {
+      const on = members.reduce((sum, i) => sum + power[i], 0) / members.length;
+      const flicker = animating && !cut ? 0.94 + Math.random() * 0.12 : 1;
+      glow.value[g].copy(THROW[g]).multiplyScalar(on * flicker);
+    });
+    if (animating && !cut) {
+      for (const { uniforms } of screens) uniforms.time.value += dt;
+    }
+
+    if (tape && !cut) {
+      turned.current -= dt * REEL_SPEED;
+      busy = true;
+    }
+    spindles.forEach(({ matrix, middle, axis }, i) => {
+      const reel = reels.current[i];
+      if (!reel) return;
+      reel.matrix
+        .makeTranslation(middle)
+        .multiply(new Matrix4().makeRotationAxis(axis, turned.current))
+        .multiply(new Matrix4().makeTranslation(middle.clone().negate()))
+        .multiply(matrix);
+      reel.matrixWorldNeedsUpdate = true;
+    });
+
+    if (!rested) keepPace(delta, viewport.dpr);
+    resting.current = !moving && !busy;
     if (!resting.current) invalidate();
     if (!drawn.current) {
       drawn.current = true;
@@ -323,45 +437,80 @@ function Room({
     }
   });
 
+  const piece = (name: string) => {
+    const { geometry, matrix } = assets.pieces.get(name)!;
+    return { geometry, matrix, matrixAutoUpdate: false };
+  };
+
   return (
     <>
-      <hemisphereLight args={["#c8ccda", "#3a3a40", 1.1]} />
-      <pointLight position={[-0.5, 1.5, -0.8]} intensity={5} color="#ffd9a8" />
-      <Furniture />
-      <Bay slots={[tvSlots[0]]} />
-      <Bay slots={tvSlots.slice(1, 3)} />
-      <Bay slots={tvSlots.slice(3, 5)} />
-      {tvs.map((id, i) => (
-        <Television
-          key={id}
-          slot={tvSlots[i]}
-          glass={(material) => {
-            glass.current[i] = material;
+      <mesh {...piece("City")} material={city} />
+      {(["room", "wall", "desk"] as const).map((name) => (
+        <mesh key={name} {...piece(name)} material={baked[name]} />
+      ))}
+      {["ReelL", "ReelR"].map((name, i) => (
+        <mesh
+          key={name}
+          ref={(mesh) => {
+            reels.current[i] = mesh;
           }}
+          {...piece(name)}
+          material={baked.desk}
         />
       ))}
+      {screens.map((material, i) => (
+        <mesh key={tvs[i]} {...piece(`Screen${i + 1}`)} material={material} />
+      ))}
+      <mesh {...piece("ScreenT")} material={laptop} name={TERMINAL} />
     </>
   );
+}
+
+function Furnished({
+  onLost,
+  ...props
+}: SceneProps & { onSlow: (dpr: number) => void }) {
+  const gl = useThree((three) => three.gl);
+  const [assets, setAssets] = useState<RoomAssets | null>(null);
+
+  useEffect(() => {
+    let gone = false;
+    loadRoom(gl).then(
+      (loaded) => {
+        if (!gone) setAssets(loaded);
+      },
+      () => {
+        if (!gone) onLost();
+      },
+    );
+    return () => {
+      gone = true;
+    };
+  }, [gl, onLost]);
+
+  return assets && <Room {...props} assets={assets} />;
 }
 
 /** The 3D half of the room. Everything here is downloaded after the cover. */
 export default function Scene(props: SceneProps) {
   const { onLost } = props;
+  // Kept here and not in the canvas, which goes back to its prop on every render.
+  const [dpr, setDpr] = useState<number | [number, number]>([1, 1.75]);
 
   return (
     <Canvas
-      flat
       aria-hidden
       frameloop="demand"
-      dpr={[1, 1.75]}
+      dpr={dpr}
       camera={{ near: 0.05, far: 20 }}
+      gl={{ toneMapping: AgXToneMapping, toneMappingExposure: 1.7 }}
       resize={{ scroll: false, debounce: 0 }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", onLost);
       }}
     >
-      <color attach="background" args={["#121319"]} />
-      <Room {...props} />
+      <color attach="background" args={["#0b0c12"]} />
+      <Furnished {...props} onSlow={setDpr} />
     </Canvas>
   );
 }

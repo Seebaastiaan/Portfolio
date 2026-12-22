@@ -5,7 +5,6 @@ import { atTheDoor, roomReducer } from "@/lib/room";
 import Link from "next/link";
 import {
   Component,
-  type ComponentType,
   type ReactNode,
   useCallback,
   useEffect,
@@ -14,9 +13,38 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { SceneProps } from "./Scene";
+import { FOLDER, RECORDER, TERMINAL } from "./layout";
+import type { Channel } from "./Scene";
+import type { RoomSound } from "./sound";
 
-const tvs = projects.slice(0, 5).map(({ id }) => id);
+const channels: Channel[] = projects.flatMap(({ id, clip }) =>
+  clip ? [{ id, clip: clip.src, poster: clip.poster }] : [],
+);
+const tvs = channels.map(({ id }) => id);
+
+/** What is on the desk, after the televisions in the order of the keyboard. */
+const things = [
+  { id: FOLDER, label: "Résumé and contact" },
+  { id: RECORDER, label: "Three questions on tape" },
+];
+
+/** Everything past the cover, downloaded in one go. */
+const unpack = () =>
+  Promise.all([
+    import("./Scene"),
+    import("./panels"),
+    import("./Terminal"),
+  ]).then(([scene, panels, terminal]) => ({
+    Scene: scene.default,
+    Terminal: terminal.default,
+    ...panels,
+  }));
+type Kit = Awaited<ReturnType<typeof unpack>>;
+
+/** How long the space bar is held to stand up, or to sit back down. */
+const HOLD = 550;
+/** How long the first hint stays, when the second one comes, and its stay. */
+const HINTS = { first: 7000, second: 25_000, stay: 12_000 };
 
 /** How long the room may take before the visitor is pointed to /work. */
 const PATIENCE = 8000;
@@ -94,37 +122,48 @@ class Guard extends Component<{ onError: () => void; children: ReactNode }> {
 
 /* ── The room ────────────────────────────────────────────────────────── */
 
+const projectUrl = /^\/work\/([^/]+)$/;
+
 /**
- * The front page. The cover, the televisions' buttons and the panels are HTML;
+ * The front page. The cover, the buttons over things and the panels are HTML;
  * the 3D scene is only a picture behind them that arrives later.
  */
 export default function InterviewRoom() {
   const [state, dispatch] = useReducer(roomReducer, atTheDoor);
   const [loading, setLoading] = useState<Loading>("waiting");
-  const [Scene, setScene] = useState<ComponentType<SceneProps> | null>(null);
+  const [kit, setKit] = useState<Kit | null>(null);
   /** Someone pressed "Sit down" before the room was ready. */
   const [queued, setQueued] = useState(false);
-  const [active, setActive] = useState<{ tv: string; keyboard: boolean } | null>(
-    null,
-  );
-  const [lookedAround, setLookedAround] = useState(false);
+  const [active, setActive] = useState<{
+    target: string;
+    keyboard: boolean;
+  } | null>(null);
+  /** `look` explains the mouse; `stand` says there is more; then a button stays. */
+  const [hint, setHint] = useState<"look" | "stand" | "button" | null>("look");
+  /** What the visitor asked of the open clip, if they asked for anything. */
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const [rolling, setRolling] = useState(false);
 
   const cut = useSyncExternalStore(watchStill, prefersStill, () => false);
   const saver = useSyncExternalStore(never, savesData, () => false);
   /** The room is offered, but not pushed on anyone or downloaded for them. */
   const quiet = cut || saver;
+  const playing = asked ?? !quiet;
 
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const sitButton = useRef<HTMLButtonElement>(null);
-  const screens = useRef<(HTMLElement | null)[]>([]);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  /** The boxes the scene keeps over things, and the buttons inside them. */
+  const covers = useRef(new Map<string, HTMLElement>());
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
   const started = useRef(false);
+
+  const { view, target } = state;
 
   const fail = useCallback(() => {
     setLoading("failed");
-    setScene(null);
+    setKit(null);
     setQueued(false);
     dispatch({ type: "leave" });
   }, []);
@@ -136,7 +175,7 @@ export default function InterviewRoom() {
     window.setTimeout(() => {
       setLoading((now) => (now === "loading" ? "slow" : now));
     }, PATIENCE);
-    import("./Scene").then((module) => setScene(() => module.default), fail);
+    unpack().then((all) => setKit(() => all), fail);
   }, [fail]);
 
   useEffect(
@@ -148,8 +187,45 @@ export default function InterviewRoom() {
     [quiet, load],
   );
 
-  const sit = () => {
-    if (loading === "ready") return dispatch({ type: "sit" });
+  /* ── Sound: off until asked for ──────────────────────────────────── */
+
+  const sound = useRef<RoomSound | null>(null);
+  const wanted = useRef(false);
+  const [audible, setAudible] = useState(false);
+  const toggleSound = async () => {
+    wanted.current = !audible;
+    setAudible(!audible);
+    if (audible) {
+      sound.current?.close();
+      sound.current = null;
+      return;
+    }
+    const { RoomSound } = await import("./sound");
+    // It may have been turned off again while it was downloading.
+    if (wanted.current) sound.current ??= new RoomSound();
+  };
+  useEffect(
+    () => () => {
+      wanted.current = false;
+      sound.current?.close();
+    },
+    [],
+  );
+  const roll = useCallback((now: boolean) => {
+    setRolling((before) => {
+      if (before !== now) sound.current?.tape(now);
+      return now;
+    });
+  }, []);
+
+  /* ── Moving around ───────────────────────────────────────────────── */
+
+  const sit = useCallback(() => {
+    sound.current?.sit();
+    dispatch({ type: "sit" });
+  }, []);
+  const askToSit = () => {
+    if (loading === "ready") return sit();
     setQueued(true);
     load();
   };
@@ -159,63 +235,179 @@ export default function InterviewRoom() {
   const ready = useCallback(() => {
     setLoading((now) => (now === "failed" ? now : "ready"));
   }, []);
-  const { view, tv } = state;
   if (queued && (loading === "ready" || loading === "slow")) {
     setQueued(false);
     if (loading === "ready") dispatch({ type: "sit" });
   }
 
-  // Focus goes where the visitor goes.
+  // An open project has its page's address, so it can be shared or gone back
+  // from. The page is only fetched if someone reloads or follows the link.
+  const open = useCallback((id: string) => {
+    sound.current?.move();
+    setAsked(null);
+    dispatch({ type: "open", target: id });
+    if (tvs.includes(id)) window.history.pushState(null, "", `/work/${id}`);
+  }, []);
+  const showsProject = view === "focus" && tvs.includes(target ?? "");
+  const back = useCallback(() => {
+    sound.current?.move();
+    // The browser's own back button ends in the same place.
+    if (showsProject) window.history.back();
+    else dispatch({ type: "back" });
+  }, [showsProject]);
+  const leave = () => {
+    if (showsProject) window.history.replaceState(null, "", "/");
+    dispatch({ type: "leave" });
+  };
+
+  useEffect(() => {
+    const onPop = () => {
+      const id = projectUrl.exec(window.location.pathname)?.[1];
+      if (id && tvs.includes(id)) dispatch({ type: "open", target: id });
+      else dispatch({ type: "back" });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const project = showsProject
+    ? projects.find(({ id }) => id === target)
+    : undefined;
+  useEffect(() => {
+    if (!project) return;
+    const before = document.title;
+    document.title = `${project.title} — ${personalInfo.name}`;
+    return () => {
+      document.title = before;
+    };
+  }, [project]);
+
+  // The keyboard focus goes where the visitor goes.
   const cameFrom = useRef(view);
   useEffect(() => {
     if (cameFrom.current === view) return;
     cameFrom.current = view;
-    if (view === "lobby") sitButton.current?.focus();
-    if (view === "focus") heading.current?.focus({ preventScroll: true });
-    if (view === "seated") {
-      buttons.current[Math.max(0, tvs.indexOf(tv ?? ""))]?.focus({
-        preventScroll: true,
-      });
-    }
-  }, [view, tv]);
+    const go = (element?: HTMLElement | null) =>
+      element?.focus({ preventScroll: true });
+    if (view === "lobby") go(sitButton.current);
+    if (view === "focus") go(heading.current);
+    if (view === "standing") go(buttons.current.get(TERMINAL));
+    if (view === "seated") go(buttons.current.get(target ?? tvs[0]));
+  }, [view, target]);
 
   useEffect(() => {
-    if (view !== "focus") return;
+    if (view === "lobby" || view === "seated") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dispatch({ type: "back" });
+      if (e.key === "Escape") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view]);
+  }, [view, back]);
 
-  const open = view === "focus" ? projects.find(({ id }) => id === tv) : null;
+  // Holding the space bar stands up, and sits back down. A short press still
+  // does what it does on any button.
+  const stand = useCallback(() => {
+    sound.current?.move();
+    dispatch({ type: "stand" });
+  }, []);
+  useEffect(() => {
+    if (view !== "seated" && view !== "standing") return;
+    const change = view === "seated" ? stand : back;
+    let timer = 0;
+    let held = false;
+    const onDown = (e: KeyboardEvent) => {
+      if (e.key !== " " || e.repeat) return;
+      held = false;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        held = true;
+        change();
+      }, HOLD);
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key !== " ") return;
+      window.clearTimeout(timer);
+      if (held) e.preventDefault();
+    };
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onDown);
+      window.removeEventListener("keyup", onUp, true);
+    };
+  }, [view, stand, back]);
+
+  const inside = view !== "lobby";
+  useEffect(() => {
+    if (!inside) return;
+    const { first, second, stay } = HINTS;
+    const timers = [
+      window.setTimeout(() => setHint(null), first),
+      window.setTimeout(() => setHint("stand"), second),
+      window.setTimeout(() => setHint("button"), second + stay),
+    ];
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [inside]);
+
+  const onDrag = useCallback(
+    () => setHint((now) => (now === "look" ? null : now)),
+    [],
+  );
+  const onPower = useCallback((i: number) => sound.current?.power(i), []);
+
+  /** The box over something, and the button inside it. */
+  const over = (id: string) => ({
+    ref: (element: HTMLElement | null) => {
+      if (element) covers.current.set(id, element);
+      else covers.current.delete(id);
+    },
+  });
+  const press = (id: string) => ({
+    ref: (element: HTMLButtonElement | null) => {
+      if (element) buttons.current.set(id, element);
+      else buttons.current.delete(id);
+    },
+    type: "button" as const,
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") setActive({ target: id, keyboard: false });
+    },
+    onPointerLeave: () => clear(id),
+    onFocus: (e: React.FocusEvent) => {
+      if (e.currentTarget.matches(":focus-visible"))
+        setActive({ target: id, keyboard: true });
+    },
+    onBlur: () => clear(id),
+  });
   const clear = (id: string) =>
-    setActive((now) => (now?.tv === id ? null : now));
-  const onDrag = useCallback(() => setLookedAround(true), []);
+    setActive((now) => (now?.target === id ? null : now));
 
   return (
     <div ref={stage} className="room" data-view={view}>
-      {Scene && (
+      {kit && (
         <div className="room-picture" data-ready={loading === "ready"}>
           <Guard onError={fail}>
-            <Scene
+            <kit.Scene
               state={state}
-              tvs={tvs}
-              active={active?.tv ?? null}
+              channels={channels}
+              active={active?.target ?? null}
               lookAtActive={active?.keyboard ?? false}
               cut={cut}
+              playing={playing}
+              tape={rolling}
               stage={stage}
               panel={panel}
-              screens={screens}
+              covers={covers}
               onReady={ready}
               onLost={fail}
               onDrag={onDrag}
+              onPower={onPower}
             />
           </Guard>
         </div>
       )}
 
-      {view === "lobby" ? (
+      {!inside || !kit ? (
         <main className="lobby">
           <div className="@container w-full max-w-[540px]">
             <p className="anno flex items-start gap-2.5">
@@ -239,7 +431,7 @@ export default function InterviewRoom() {
                 <button
                   ref={sitButton}
                   type="button"
-                  onClick={sit}
+                  onClick={askToSit}
                   // Wide enough for "(loading)", so nothing moves when it goes.
                   className={`room-btn sm:min-w-[190px] ${quiet || loading === "slow" ? "" : "lead-in"}`}
                 >
@@ -273,10 +465,27 @@ export default function InterviewRoom() {
       ) : (
         <>
           <header className="room-bar anno">
-            <button type="button" onClick={() => dispatch({ type: "leave" })}>
+            <button type="button" onClick={leave}>
               {personalInfo.name}
             </button>
             <nav aria-label="Shortcuts">
+              <button
+                type="button"
+                aria-pressed={audible}
+                onClick={toggleSound}
+                className="room-sound"
+              >
+                <svg aria-hidden width="17" height="16" viewBox="0 0 17 16">
+                  <path d="M1 5.5h3L8 2v12l-4-3.5H1z" fill="currentColor" />
+                  <path
+                    d={audible ? "M10.5 5a4 4 0 0 1 0 6M13 2.7a7.5 7.5 0 0 1 0 10.6" : "M11 5.5l5 5M16 5.5l-5 5"}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                </svg>
+                <span className="max-sm:sr-only">Sound</span>
+              </button>
               <Link href="/work">
                 <span className="max-sm:hidden">Just show me the work</span>
                 <span className="sm:hidden">Work</span>
@@ -296,80 +505,124 @@ export default function InterviewRoom() {
               The interview room: {tvs.length} projects by {personalInfo.name}
             </h1>
             <ul aria-label="Televisions, one project each">
-              {projects.slice(0, tvs.length).map((project, i) => (
+              {projects
+                .filter(({ id }) => tvs.includes(id))
+                .map(({ id, title }, i) => (
+                  <li
+                    key={id}
+                    {...over(id)}
+                    className="spot tv"
+                    inert={view !== "seated"}
+                  >
+                    <button
+                      {...press(id)}
+                      aria-label={`${i + 1} ${title}`}
+                      onClick={() => open(id)}
+                    >
+                      <span className="spot-label anno">
+                        {i + 1} {title}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            <ul aria-label="On the desk">
+              {things.map(({ id, label }) => (
                 <li
-                  key={project.id}
-                  ref={(element) => {
-                    screens.current[i] = element;
-                  }}
-                  className="tv"
-                  data-open={project.id === open?.id}
+                  key={id}
+                  {...over(id)}
+                  className="spot thing"
                   inert={view !== "seated"}
                 >
                   <button
-                    ref={(element) => {
-                      buttons.current[i] = element;
-                    }}
-                    type="button"
-                    onClick={() => dispatch({ type: "open", tv: project.id })}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse")
-                        setActive({ tv: project.id, keyboard: false });
-                    }}
-                    onPointerLeave={() => clear(project.id)}
-                    onFocus={(e) => {
-                      if (e.currentTarget.matches(":focus-visible"))
-                        setActive({ tv: project.id, keyboard: true });
-                    }}
-                    onBlur={() => clear(project.id)}
+                    {...press(id)}
+                    aria-label={label}
+                    onClick={() => open(id)}
                   >
-                    <span className="tv-label anno">
-                      {i + 1} <b>{project.title}</b>
-                    </span>
+                    <span className="spot-label anno">{label}</span>
                   </button>
-                  <p className="tv-placeholder anno">
-                    Placeholder: the {project.title} video goes here
-                  </p>
                 </li>
               ))}
             </ul>
 
-            {view === "seated" && !lookedAround && (
-              <p className="room-hint anno">
-                <span className="for-mouse">Look around with the mouse. </span>
-                <span className="for-touch">Drag to look around. </span>
-                Every screen is a project.
-              </p>
+            {(view === "standing" || view === "terminal") && (
+              <div {...over(TERMINAL)} className="spot">
+                {view === "standing" ? (
+                  <button
+                    {...press(TERMINAL)}
+                    aria-label="Use the computer"
+                    onClick={() => {
+                      sound.current?.click();
+                      dispatch({ type: "type", target: TERMINAL });
+                    }}
+                  >
+                    <span className="spot-label anno">Use the computer</span>
+                  </button>
+                ) : (
+                  <kit.Terminal
+                    onOpen={open}
+                    onExit={back}
+                    onKey={() => sound.current?.key()}
+                  />
+                )}
+              </div>
             )}
 
-            {open && (
+            {(view === "standing" || view === "terminal") && (
+              <button type="button" onClick={back} className="room-btn room-foot anno">
+                {view === "standing" ? "Sit back down" : "Step away"}
+              </button>
+            )}
+
+            {view === "seated" && hint && (
+              <div
+                role="status"
+                className={`room-foot room-hint anno ${hint === "button" ? "aside" : ""}`}
+              >
+                {hint !== "look" ? (
+                  <>
+                    {hint === "stand" && (
+                      <span>
+                        Your legs may be asleep.{" "}
+                        <span className="for-mouse">Hold the space bar, or</span>
+                      </span>
+                    )}
+                    <button type="button" onClick={stand}>
+                      Stand up
+                    </button>
+                  </>
+                ) : (
+                  <p>
+                    <span className="for-mouse">Look around with the mouse. </span>
+                    <span className="for-touch">Drag to look around. </span>
+                    Every screen is a project.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {view === "focus" && (
               <section
                 ref={panel}
                 aria-labelledby="panel-title"
                 className="room-panel"
+                key={target}
               >
-                <button
-                  type="button"
-                  className="btn anno"
-                  onClick={() => dispatch({ type: "back" })}
-                >
+                <button type="button" className="btn anno mb-6" onClick={back}>
                   <span aria-hidden>←</span> Back to the room
                 </button>
-                <h2
-                  ref={heading}
-                  id="panel-title"
-                  tabIndex={-1}
-                  className="title mt-6 w-fit"
-                >
-                  {open.title}
-                </h2>
-                <p className="mt-2 text-ink-soft">{open.tagline}</p>
-                <Link
-                  href={`/work/${open.id}`}
-                  className="anno link mt-4 inline-block py-2"
-                >
-                  See the full project <span aria-hidden>→</span>
-                </Link>
+                {project && (
+                  <kit.ProjectPanel
+                    project={project}
+                    heading={heading}
+                    playing={playing}
+                    onPlay={setAsked}
+                  />
+                )}
+                {target === FOLDER && <kit.FolderPanel heading={heading} />}
+                {target === RECORDER && (
+                  <kit.RecorderPanel heading={heading} onRoll={roll} />
+                )}
               </section>
             )}
           </main>

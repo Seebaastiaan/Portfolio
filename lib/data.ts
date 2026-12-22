@@ -79,6 +79,11 @@ export interface Project {
   award?: string;
   /** The project's real interface. */
   media: ImageMedia | VideoMedia;
+  /**
+   * The same interface in use, on the project's television: a silent 4:3 loop
+   * of 8 to 15 seconds in public/room/clips, with a still beside it.
+   */
+  clip?: { src: string; poster: string; alt: string };
   /** Optional second view of the figure. */
   model?: ModelId;
   /** Once it has any part, the figure on the home page links to /work/[id]. */
@@ -109,6 +114,11 @@ export const projects: Project[] = [
       height: 1200,
       mobile: { src: "/work/stuffplus-mobile.jpg", width: 780, height: 976 },
     },
+    clip: {
+      src: "/room/clips/stuffplus.mp4",
+      poster: "/room/clips/stuffplus.jpg",
+      alt: "The pitch simulator switching between the catcher's, side and broadcast cameras, and from a fastball to a sweeper.",
+    },
     model: "pitch",
     techStack: ["React", "three.js", "Trackman data", "Vercel"],
     githubUrl: "https://github.com/JoahanMorales/stuffplus2240",
@@ -131,6 +141,11 @@ export const projects: Project[] = [
       width: 1920,
       height: 1200,
       mobile: { src: "/work/railsense-mobile.jpg", width: 780, height: 976 },
+    },
+    clip: {
+      src: "/room/clips/railsense.mp4",
+      poster: "/room/clips/railsense.jpg",
+      alt: "The dashboard moving from the metro heat map to the city comparison, the complaint trends and the global index.",
     },
     model: "rail",
     techStack: [
@@ -160,6 +175,11 @@ export const projects: Project[] = [
       width: 1800,
       height: 1202,
     },
+    clip: {
+      src: "/room/clips/diskfull.mp4",
+      poster: "/room/clips/diskfull.jpg",
+      alt: "The disk map drilling into a folder, then the cleanup list sorted by risk and 6.2 GB freed.",
+    },
     techStack: ["SwiftUI", "macOS"],
     liveUrl: "https://diskfull.pages.dev",
     liveLabel: "Visit site",
@@ -179,6 +199,11 @@ export const projects: Project[] = [
       width: 1920,
       height: 1200,
       mobile: { src: "/work/learnquest-mobile.jpg", width: 780, height: 976 },
+    },
+    clip: {
+      src: "/room/clips/learnquest.mp4",
+      poster: "/room/clips/learnquest.jpg",
+      alt: "The learning path scrolling by, then a fractions exercise answered correctly.",
     },
     model: "steps",
     techStack: [
@@ -209,9 +234,34 @@ export const projects: Project[] = [
       height: 1200,
       mobile: { src: "/work/uxersii-mobile.jpg", width: 780, height: 976 },
     },
+    clip: {
+      src: "/room/clips/uxersii.mp4",
+      poster: "/room/clips/uxersii.jpg",
+      alt: "The home page scrolling through its food categories and banners.",
+    },
     model: "crate",
     techStack: ["React", "AI image detection", "Usability testing"],
   },
+];
+
+/**
+ * The three questions on the tape recorder. An answer without `audio` shows a
+ * placeholder; the captions are required as soon as there is one.
+ */
+export interface TapeQuestion {
+  question: string;
+  answer?: {
+    /** Recorded by Sebastian: a file in public/room/tape. */
+    audio: string;
+    /** What is being said, from each second on. */
+    captions: { at: number; text: string }[];
+  };
+}
+
+export const tape: TapeQuestion[] = [
+  { question: "Tell me about yourself." },
+  { question: "Walk me through something you built." },
+  { question: "Why frontend?" },
 ];
 
 /** Listed in brief under the figures. */
