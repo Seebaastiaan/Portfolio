@@ -252,7 +252,7 @@ export default function ModelViewport({
       <svg
         aria-hidden
         viewBox="-30 -30 60 60"
-        className="anno pointer-events-none absolute bottom-2 left-2 h-[60px] w-[60px] text-ink sm:bottom-3 sm:left-3"
+        className="anno pointer-events-none absolute bottom-2 left-2 h-[60px] w-[60px] overflow-visible text-ink sm:bottom-3 sm:left-3"
       >
         <g ref={axesRef} stroke="currentColor" strokeWidth="1">
           {["X", "Y", "Z"].map((axis) => (
@@ -263,7 +263,7 @@ export default function ModelViewport({
               key={axis}
               fill="currentColor"
               stroke="none"
-              fontSize="8"
+              fontSize="13"
               textAnchor="middle"
             >
               {axis}

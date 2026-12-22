@@ -12,6 +12,8 @@
   --color-line: rgb(27 43 155 / 0.26);
   --color-grid: rgb(27 43 155 / 0.055);
   --color-accent: #e2412b;
+  /* The accent, dark enough to read as small lettering on paper. */
+  --color-accent-text: #c9321d;
 
   --font-sans:
     var(--font-archivo), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -50,7 +52,7 @@ body {
 }
 
 :focus-visible {
-  outline: 1px dashed var(--color-accent);
+  outline: 2px dashed var(--color-accent);
   outline-offset: 4px;
 }
 
@@ -77,9 +79,9 @@ body {
 /* Annotation lettering: every label, caption and callout. */
 .anno {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
@@ -193,7 +195,6 @@ body {
 }
 .dim > span {
   padding-inline: 10px;
-  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -253,7 +254,7 @@ body {
   border: 1.5px solid var(--color-accent);
   outline: 1px solid var(--color-accent);
   outline-offset: 3px;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   padding: 8px 12px;
   transform: rotate(-4deg);
   text-align: center;

@@ -18,7 +18,7 @@ function Cell({
 }) {
   return (
     <div className={`px-3 py-2.5 ${className}`}>
-      <dt className="text-[9px] text-ink-soft">{label}</dt>
+      <dt className="text-ink-soft">{label}</dt>
       <dd className="mt-0.5">{children}</dd>
     </div>
   );
@@ -60,7 +60,7 @@ export default function TitleBlock() {
           <p className="anno stamp mr-2 font-medium">
             Available
             <br />
-            for hire — {year}
+            for hire
           </p>
         </div>
 
