@@ -1,14 +1,20 @@
 export const personalInfo = {
   name: "Sebastian Jara",
-  role: "Software Engineer",
+  role: "Frontend Engineer",
   location: "Mexico City, Mexico",
   availability: "Remote · Available worldwide",
-  status: "Open to new opportunities",
+  status: "Open to frontend internships and junior roles",
   headline: "Engineering. Designed.",
   subheadline:
-    "Precise, performant product interfaces — built end-to-end with the same care a design team gives a poster.",
+    "I design and build product interfaces: a pitch-analytics lab, a learning platform, a native Mac app.",
   email: "sebasjara1503@gmail.com",
 };
+
+/** Prizes named on the cover. */
+export const awards = [
+  "1st place, ISAC Sports Analytics Hackathon 2026",
+  "Open Source Winner, Mobility & AI Hackathon 2025",
+];
 
 /** Drawing metadata — the portfolio is laid out as a single engineering sheet. */
 export const sheet = {
@@ -214,6 +220,19 @@ export const projects: Project[] = [
     liveLabel: "Play on Roblox",
   },
 ];
+
+/** The interface shown on the cover, as Fig. 0. */
+export const cover: { href: string; caption: string; media: ImageMedia } = {
+  href: "#stuffplus",
+  caption: "Stuff+ 2240, pitch simulator, catcher's view.",
+  media: {
+    type: "image",
+    src: "/work/stuffplus-catcher.jpg",
+    alt: "Stuff+ 2240 pitch simulator seen from behind the plate: a batter, the strike zone and the ball's path in a 3D ballpark, next to the Stuff+ readout.",
+    width: 1920,
+    height: 1200,
+  },
+};
 
 export const skills: { group: string; items: string[] }[] = [
   {
