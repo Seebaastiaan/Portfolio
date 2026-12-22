@@ -35,9 +35,7 @@ export type ModelId =
   | "pitch"
   | "rail"
   | "crate"
-  | "ring"
-  | "steps"
-  | "journal";
+  | "steps";
 
 export interface ImageMedia {
   type: "image";
@@ -79,6 +77,7 @@ export interface Project {
   liveLabel?: string;
 }
 
+/** The figures, in order. */
 export const projects: Project[] = [
   {
     id: "stuffplus",
@@ -104,11 +103,60 @@ export const projects: Project[] = [
     liveLabel: "Open demo",
   },
   {
+    id: "railsense",
+    title: "RailSense",
+    tagline: "Rail networks, read by machine.",
+    description:
+      "Built in 24 hours at the Mobility & AI Hackathon: a system that uses computer vision to digitize railway maps and NLP to process social media and internal reports, comparing the rail systems of Vienna and Mexico City. I built the frontend.",
+    year: "2025",
+    role: "Frontend developer",
+    award: "Open Source Winner — Mobility & AI Hackathon",
+    media: {
+      type: "image",
+      src: "/work/railsense.jpg",
+      alt: "RailSense dashboard for the Mexico City metro, with views for the heat map, map import, city comparison and complaint trends.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/railsense-mobile.jpg", width: 780, height: 976 },
+    },
+    model: "rail",
+    techStack: [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "Recharts",
+      "FastAPI",
+      "OpenCV",
+      "EasyOCR",
+      "NLP",
+    ],
+    githubUrl: "https://github.com/AxolutionsDevs/MobilityAI-Hackaton",
+  },
+  {
+    id: "diskfull",
+    title: "DiskFull",
+    tagline: "Your Mac isn't full. It's messy.",
+    description:
+      "A free, native disk cleaner for macOS. It maps the disk folder by folder, sorts what can go by risk, and sends everything to the Trash instead of deleting it.",
+    year: "2026",
+    role: "Design & development",
+    media: {
+      type: "image",
+      src: "/work/diskfull.jpg",
+      alt: "DiskFull disk map: every folder drawn as a block sized by the space it takes, with the biggest items listed on the right.",
+      width: 1800,
+      height: 1202,
+    },
+    techStack: ["SwiftUI", "macOS"],
+    liveUrl: "https://diskfull.pages.dev",
+    liveLabel: "Visit site",
+  },
+  {
     id: "learnquest",
     title: "LearnQuest",
     tagline: "Gamified exam prep, end-to-end.",
     description:
-      "A Duolingo-style learning platform for the UNAM entrance exam. Around 1,000 exercises, an SM-2 spaced-repetition engine, XP, lives and daily streaks — behind Google OAuth and Row Level Security on a Supabase-backed progress engine.",
+      "A Duolingo-style learning platform for the UNAM entrance exam. More than 500 exercises, an SM-2 spaced-repetition engine, XP, lives and daily streaks — behind Google OAuth and Row Level Security on a Supabase-backed progress engine.",
     year: "2025",
     role: "Solo product engineer",
     media: {
@@ -132,60 +180,11 @@ export const projects: Project[] = [
     liveUrl: "https://learn-quest-theta.vercel.app",
   },
   {
-    id: "mindfulspace",
-    title: "MindfulSpace",
-    tagline: "AI-assisted journaling for emotional clarity.",
-    description:
-      "A digital psychological journal with a Gemini-powered companion. Daily entries, mood trend analytics, and an empathetic chat surface — wrapped in a clean PWA that runs offline-first.",
-    year: "2024",
-    role: "Design & engineering",
-    media: {
-      type: "image",
-      src: "/work/mindfulspace.jpg",
-      alt: "MindfulSpace demo dashboard with journal streak, wellbeing score and recent entries tagged by mood.",
-      width: 1920,
-      height: 1200,
-      mobile: { src: "/work/mindfulspace-mobile.jpg", width: 780, height: 976 },
-    },
-    model: "journal",
-    techStack: [
-      "Next.js",
-      "TypeScript",
-      "Firebase",
-      "Gemini API",
-      "Material-UI",
-      "Tailwind CSS",
-    ],
-    githubUrl: "https://github.com/Seebaastiaan/MindfulSpace",
-    liveUrl: "https://pwa-psycho.vercel.app",
-  },
-  {
-    id: "railsense",
-    title: "RailSense",
-    tagline: "Rail networks, read by machine.",
-    description:
-      "Built in 24 hours at the Mobility & AI Hackathon: a system that uses computer vision to digitize railway maps and NLP to process social media and internal reports, comparing the rail systems of Vienna and Mexico City. I built the frontend.",
-    year: "2025",
-    role: "Frontend developer",
-    award: "Open Source Winner — Mobility & AI Hackathon",
-    media: {
-      type: "image",
-      src: "/work/railsense.jpg",
-      alt: "RailSense trends view for the Mexico City metro: most critical stations, complaints by line and comments for Mixcoac station.",
-      width: 1920,
-      height: 1200,
-      mobile: { src: "/work/railsense-mobile.jpg", width: 780, height: 976 },
-    },
-    model: "rail",
-    techStack: ["Frontend", "Computer Vision", "NLP"],
-    githubUrl: "https://github.com/AxolutionsDevs/MobilityAI-Hackaton",
-  },
-  {
     id: "uxersii",
     title: "UxerSii",
     tagline: "Less food waste, by donation and detection.",
     description:
-      "An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, wired it to the backend and the model, and ran recorded usability tests that cut interaction times by 30%.",
+      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model.",
     year: "2024",
     role: "Frontend developer",
     award: "3rd place nationwide — Best High School Prototype",
@@ -200,12 +199,35 @@ export const projects: Project[] = [
     model: "crate",
     techStack: ["React", "AI image detection", "Usability testing"],
   },
+];
+
+/** Listed in brief under the figures. */
+export const moreWork: Project[] = [
+  {
+    id: "iavoy",
+    title: "IA Voy",
+    tagline: "Code quality reports for Python repositories.",
+    description:
+      "A team project that clones a Git repository, runs its analyzers and scores the result. I built the analysis job engine: the endpoint that starts a job, the background worker, and live progress over WebSocket.",
+    year: "2026",
+    role: "Backend, analysis jobs (team project)",
+    media: {
+      type: "image",
+      src: "/work/iavoy.jpg",
+      alt: "IA Voy report with demo data: an overall score, scores for security, tests and good practices, and the list of findings.",
+      width: 1920,
+      height: 1200,
+    },
+    techStack: ["FastAPI", "Python", "WebSocket", "React"],
+    githubUrl: "https://github.com/Seebaastiaan/IA-code-analy",
+  },
   {
     id: "luchador",
     title: "Steal a Luchador!",
     tagline: "A published Roblox experience.",
     description:
       "A Roblox game I developed and published, implementing most of its core functionality independently: user interfaces and game logic, client–server communication through RemoteEvents, and player progress saved with DataStoreService.",
+    year: "2026",
     role: "Game developer",
     media: {
       type: "image",
@@ -214,10 +236,35 @@ export const projects: Project[] = [
       width: 768,
       height: 432,
     },
-    model: "ring",
     techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
     liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
     liveLabel: "Play on Roblox",
+  },
+  {
+    id: "mindfulspace",
+    title: "MindfulSpace",
+    tagline: "AI-assisted journaling for emotional clarity.",
+    description:
+      "A digital psychological journal with a Gemini-powered companion. Daily entries, mood trend analytics, and an empathetic chat surface — wrapped in a clean PWA that runs offline-first.",
+    year: "2024",
+    role: "Design & engineering",
+    media: {
+      type: "image",
+      src: "/work/mindfulspace.jpg",
+      alt: "MindfulSpace demo dashboard with journal streak, wellbeing score and recent entries tagged by mood.",
+      width: 1920,
+      height: 1200,
+    },
+    techStack: [
+      "Next.js",
+      "TypeScript",
+      "Firebase",
+      "Gemini API",
+      "Material-UI",
+      "Tailwind CSS",
+    ],
+    githubUrl: "https://github.com/Seebaastiaan/MindfulSpace",
+    liveUrl: "https://pwa-psycho.vercel.app",
   },
 ];
 
