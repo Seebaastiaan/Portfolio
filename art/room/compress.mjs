@@ -97,6 +97,15 @@ async function walls() {
   return "room.webp";
 }
 
+/** The same light with the lamp off: only fetched by whoever switches it off. */
+async function dark(name) {
+  await sharp(join(BAKED, `${name}-dark.png`))
+    .removeAlpha()
+    .webp({ quality: 95, effort: 6, smartSubsample: true })
+    .toFile(join(OUT, `${name}-dark.webp`));
+  return `${name}-dark.webp`;
+}
+
 /**
  * What the three groups of televisions add, as three grey pictures one above
  * the other. In the channels of a single picture they would smear together.
@@ -137,6 +146,9 @@ const files = await Promise.all([
   glow("wall"),
   glow("desk"),
   glow("room"),
+  dark("wall"),
+  dark("desk"),
+  dark("room"),
 ]);
 for (const file of files) {
   const { size } = await stat(join(OUT, file));

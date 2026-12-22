@@ -1,5 +1,6 @@
 /** The computer behind the chair: what each command answers. */
 import { personalInfo, projects, socialLinks } from "./data";
+import { found, secrets } from "./secrets";
 
 export type Line = string | { text: string; href: string };
 
@@ -98,6 +99,40 @@ const commands: Record<string, (args: string[]) => Reply> = {
         }
       : { lines: ["sudo does one thing here, and it starts with hire."] },
   clear: () => ({ lines: [], action: { type: "clear" } }),
+  // Not in help: whoever tries them deserves an answer.
+  secrets: () => {
+    const count = found.get().length;
+    return {
+      lines: [
+        `${count} of ${secrets.length} found.`,
+        count === secrets.length
+          ? "None left. You should be the one being interviewed."
+          : "Touch things. Start with the lamp, or with something round.",
+      ],
+    };
+  },
+  coffee: () => ({
+    lines: ["  ( (", "   ) )", " ........", " |      |]", " \\      /", "  `----'", "Black, no bugs."],
+  }),
+  sl: () => ({
+    lines: [
+      "    ____    ______  ______  ______",
+      " __/ oo |__|      ||      ||      |",
+      "|_______|__|______||______||______|",
+      "  O   O      O  O    O  O    O  O",
+      "You meant ls. RailSense liked it, though.",
+    ],
+  }),
+  vim: () => ({ lines: ["Opened and closed for you. You’re welcome."] }),
+  rm: () => ({
+    lines: ["Moved to the Trash instead. DiskFull taught this computer manners."],
+  }),
+  date: () => ({
+    lines: [
+      new Date().toLocaleString("en", { dateStyle: "full", timeStyle: "short" }),
+      "A good day to answer an email.",
+    ],
+  }),
   exit: () => ({ lines: ["Mind the chair."], action: { type: "exit" } }),
 };
 
@@ -112,7 +147,7 @@ export function run(input: string): Reply {
 }
 
 const sentences = [
-  ...Object.keys(commands).filter((name) => !["open", "sudo", "hire"].includes(name)),
+  ...Object.keys(commands).filter((name) => Object.hasOwn(names, name)),
   ...projects.map(({ id }) => `open ${id}`),
   "sudo hire sebastian",
 ];

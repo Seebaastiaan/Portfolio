@@ -7,20 +7,21 @@ so the shine on metal and varnish stays where a visitor would see it.
 """
 import bpy, bmesh, sys, math, time, os
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "work", "baked"); RES, SPP = int(a[0]) if a else 2048, int(a[1]) if len(a) > 1 else 128
 os.makedirs(OUT, exist_ok=True); D = math.radians; t0 = time.time(); log = lambda *x: print("@@", f"{time.time()-t0:.0f}s", *x, flush=True)
 pr = bpy.context.preferences.addons["cycles"].preferences; pr.compute_device_type = "OPTIX"; pr.get_devices(); [setattr(d, "use", d.type == "OPTIX") for d in pr.devices]
 sc = bpy.context.scene; sc.cycles.device = "GPU"; col = sc.collection
+NODES = {"ReelL": 1, "ReelR": 2, "Ball": 3, "Mask": 4, "Egg": 5}  # parts that move on their own
 reels = {o.name: o.matrix_world.copy() for o in bpy.data.objects if o.name.startswith("Reel")}
 objs = [o for o in bpy.data.objects if o.type == "MESH" and o.get("atlas")]
 # freeze transforms, remembering each part's own coordinates for its textures
 for o in objs:
     if o.data.users > 1: o.data = o.data.copy()
     at = o.data.attributes.new("oco", "FLOAT_VECTOR", "POINT"); co = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", co); at.data.foreach_set("vector", co)
-    nd = o.data.attributes.new("node", "INT", "FACE"); nd.data.foreach_set("value", [{"ReelL": 1, "ReelR": 2}.get(o.get("node"), 0)] * len(o.data.polygons))
+    nd = o.data.attributes.new("node", "INT", "FACE"); nd.data.foreach_set("value", [NODES.get(o.get("node"), 0)] * len(o.data.polygons))
     ph = o.data.attributes.new("ph", "INT", "FACE"); ph.data.foreach_set("value", [1 if o.get("ph") else 0] * len(o.data.polygons))
     wt = o.data.attributes.new("wt", "FLOAT", "FACE"); wt.data.foreach_set("value", [o.get("weight", 1.)] * len(o.data.polygons))
     if o.data.uv_layers: o.data.uv_layers[0].name = "UVMap"
@@ -92,9 +93,9 @@ emit = {m.name: (m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"
 lights = {o.name: o.data.energy for o in bpy.data.objects if o.type == "LIGHT"}; bg = sc.world.node_tree.nodes["Background"].inputs[1]; bg0 = bg.default_value
 scr = [bpy.data.materials[f"screen{i}"] for i in range(1, 6)]
 def state(on):
-    base = on == "base"
-    for n, (e, m) in emit.items(): m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = e if base and not n.startswith("screen") else 0
-    for n, e in lights.items(): bpy.data.objects[n].data.energy = e if base else 0
+    base = on in ("base", "dark")  # dark: the same night with the lamp switched off
+    for n, (e, m) in emit.items(): m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = e if base and not n.startswith("screen") and not (on == "dark" and n == "bulb") else 0
+    for n, e in lights.items(): bpy.data.objects[n].data.energy = e * ({"lamp light": 0, "fill": .3}.get(n, 1) if on == "dark" else 1) if base else 0
     bg.default_value = bg0 if base else 0
     for i, m in enumerate(scr):
         b = m.node_tree.nodes["Principled BSDF"]; [m.node_tree.links.remove(k) for k in list(b.inputs["Emission Color"].links)]; b.inputs["Emission Color"].default_value = (.80, .90, 1, 1); b.inputs["Emission Strength"].default_value = 3 if not base and i in {"g1": (0,), "g2": (1, 2), "g3": (3, 4)}[on] else 0
@@ -115,15 +116,17 @@ def save(name, rgb):  # L/(1+L), gamma 2.2: keeps the dark end smooth in eight b
 lum = np.array([.2126, .7152, .0722], np.float32)
 only = a[2].split(",") if len(a) > 2 else list(groups)
 for g in only:
-    big = 2 if g == "desk" else 1; save(f"{g}", bake(g, "base", RES * big, SPP * 3 // (2 + big))); save(f"{g}-glow", np.stack([bake(g, k, RES // 2, SPP) @ lum for k in ("g1", "g2", "g3")], -1) * 8)
+    big = 2 if g == "desk" else 1; save(f"{g}-dark", bake(g, "dark", RES * big // 2, SPP)); save(f"{g}", bake(g, "base", RES * big, SPP * 3 // (2 + big))); save(f"{g}-glow", np.stack([bake(g, k, RES // 2, SPP) @ lum for k in ("g1", "g2", "g3")], -1) * 8)
 # ── export ─────────────────────────────────────────────────────────────
 for g, o in groups.items():
     me = o.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not seen[g][f.index]], context="FACES"); bm.to_mesh(me); bm.free()
     me.uv_layers.remove(me.uv_layers["UVMap"]); m = bpy.data.materials.new(g); me.materials.clear(); me.materials.append(m)
-o = groups["desk"]; nid = np.empty(len(o.data.polygons), np.int32); o.data.attributes["node"].data.foreach_get("value", nid)
-for k, name in ((1, "ReelL"), (2, "ReelR")):
-    c = o.copy(); c.data = o.data.copy(); c.name = name; col.objects.link(c); bm = bmesh.new(); bm.from_mesh(c.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if nid[f.index] != k], context="FACES"); mw = reels["Reel-1" if k == 1 else "Reel1"]; bm.transform(mw.inverted()); bm.to_mesh(c.data); bm.free(); c.matrix_world = mw; groups[name] = c
-bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if nid[f.index]], context="FACES"); bm.to_mesh(o.data); bm.free()
+for name, k in NODES.items():
+    o = groups["wall" if name in ("Mask", "Egg") else "desk"]; nid = np.empty(len(o.data.polygons), np.int32); o.data.attributes["node"].data.foreach_get("value", nid)
+    c = o.copy(); c.data = o.data.copy(); c.name = name; col.objects.link(c); bm = bmesh.new(); bm.from_mesh(c.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if nid[f.index] != k], context="FACES"); mw = reels["Reel-1" if k == 1 else "Reel1"] if k < 3 else Matrix(); bm.transform(mw.inverted()); bm.to_mesh(c.data); bm.free(); c.matrix_world = mw; groups[name] = c
+for g in ("wall", "desk"):
+    o = groups[g]; nid = np.empty(len(o.data.polygons), np.int32); o.data.attributes["node"].data.foreach_get("value", nid)
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if nid[f.index]], context="FACES"); bm.to_mesh(o.data); bm.free()
 bpy.ops.object.select_all(action="DESELECT"); [r for r in [bpy.data.objects[x] for x in reels] if setattr(r, "name", "old" + r.name)]
 for x in list(groups.values()) + [bpy.data.objects[n] for n in ("City", "Screen1", "Screen2", "Screen3", "Screen4", "Screen5", "ScreenT")]:
     for at in [q.name for q in x.data.attributes if q.name in ("oco", "node", "wt", "ph")]: x.data.attributes.remove(x.data.attributes[at])

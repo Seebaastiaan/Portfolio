@@ -9,9 +9,6 @@ const deg = (d: number) => (d * Math.PI) / 180;
 export const EYE = 1.25;
 export const STANDING_EYE = 1.68;
 
-export const LOOK_YAW = deg(35);
-export const LOOK_PITCH = deg(15);
-
 /** Straight behind the chair and to the left: where the terminal is. */
 export const BEHIND = deg(-138);
 
@@ -49,6 +46,7 @@ export const tvSpots: Spot[] = [
 export const FOLDER = "folder";
 export const RECORDER = "recorder";
 export const TERMINAL = "terminal";
+export const NOTES = "notes";
 
 const objects: Record<string, Spot> = {
   [FOLDER]: {
@@ -80,10 +78,36 @@ const objects: Record<string, Spot> = {
     yaw: deg(-135),
     pitch: 0,
   },
+  [NOTES]: {
+    x: 0.33,
+    y: 0.74,
+    z: -0.88,
+    width: 0.23,
+    height: 0.31,
+    yaw: deg(11),
+    pitch: deg(-90),
+    from: deg(-58),
+  },
+};
+
+/** Turned to face the chair, whatever the shape of the thing itself. */
+const towards = (yaw: number, pitch: number) => ({
+  yaw: deg(yaw),
+  pitch: deg(pitch),
+});
+
+/** Things nobody mentions. Some of them move when touched. */
+export const hidden: Record<string, Spot> = {
+  lamp: { x: 0.16, y: 1.06, z: -1.07, width: 0.2, height: 0.2, ...towards(8.5, -10) },
+  ball: { x: 0.165, y: 0.773, z: -1.105, width: 0.098, height: 0.097, ...towards(8.5, -23) },
+  disk: { x: -0.285, y: 0.739, z: -0.799, width: 0.16, height: 0.133, ...towards(-19.6, -31) },
+  crate: { x: 0.677, y: 0.81, z: -1.096, width: 0.411, height: 0.259, ...towards(31.7, -18) },
+  mask: { x: 0.021, y: 1.769, z: -2.428, width: 0.196, height: 0.26, ...towards(0.5, 12) },
+  egg: { x: 1.108, y: 1.872, z: -2.056, width: 0.118, height: 0.169, ...towards(28.3, 15) },
 };
 
 /** Where something is, by project id or object name. */
 export function spotOf(target: string | null, tvs: string[]): Spot | undefined {
   if (target === null) return undefined;
-  return objects[target] ?? tvSpots[tvs.indexOf(target)];
+  return objects[target] ?? hidden[target] ?? tvSpots[tvs.indexOf(target)];
 }

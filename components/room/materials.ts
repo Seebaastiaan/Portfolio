@@ -1,9 +1,17 @@
 /**
  * The light in the room was worked out in Blender and arrives as pictures: one
- * with the lamp and the window, and one with what each group of televisions
- * adds. These shaders add them up, so the room brightens as the sets turn on.
+ * with the lamp and the window, one with the window alone, and one with what
+ * each group of televisions adds. These shaders add them up, so the room
+ * brightens as the sets turn on and darkens when the lamp goes off.
  */
-import { Color, DoubleSide, ShaderMaterial, type Texture, Vector3 } from "three";
+import {
+  AdditiveBlending,
+  Color,
+  DoubleSide,
+  ShaderMaterial,
+  type Texture,
+  Vector3,
+} from "three";
 
 const plainVertex = /* glsl */ `
   varying vec2 vUv;
@@ -36,14 +44,25 @@ export const createGlow = (): RoomGlow => ({
   value: Array.from({ length: TV_GROUPS }, () => new Vector3()),
 });
 
-export function bakedMaterial(base: Texture, glow: Texture, tvs: RoomGlow) {
+/** 1 with the lamp on, 0 with it off. */
+export type Lamp = { value: number };
+
+export function bakedMaterial(
+  base: Texture,
+  glow: Texture,
+  dark: { value: Texture | null },
+  tvs: RoomGlow,
+  lamp: Lamp,
+) {
   return new ShaderMaterial({
     side: DoubleSide,
-    uniforms: { base: { value: base }, glow: { value: glow }, tvs },
+    uniforms: { base: { value: base }, glow: { value: glow }, dark, tvs, lamp },
     vertexShader: plainVertex,
     fragmentShader: /* glsl */ `
       uniform sampler2D base;
       uniform sampler2D glow;
+      uniform sampler2D dark;
+      uniform float lamp;
       uniform vec3 tvs[${TV_GROUPS}];
       varying vec2 vUv;
       ${develop}
@@ -54,12 +73,33 @@ export function bakedMaterial(base: Texture, glow: Texture, tvs: RoomGlow) {
       }
       void main() {
         vec3 light = unpack(texture2D(base, vUv).rgb);
+        if (lamp < 1.0) light = mix(unpack(texture2D(dark, vUv).rgb), light, lamp);
         // One grey picture per group, stacked from top to bottom.
         for (int i = 0; i < ${TV_GROUPS}; i++) {
           float y = (float(i) + clamp(vUv.y, 0.002, 0.998)) / ${TV_GROUPS}.0;
           light += unpack(texture2D(glow, vec2(vUv.x, y)).rrr) / 8.0 * tvs[i];
         }
         gl_FragColor = develop(light);
+      }
+    `,
+  });
+}
+
+/** Paint that only shows once the lamp is off. */
+export function glowPaintMaterial(map: Texture, lamp: Lamp) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    uniforms: { map: { value: map }, lamp },
+    vertexShader: plainVertex,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      uniform float lamp;
+      varying vec2 vUv;
+      void main() {
+        float paint = texture2D(map, vUv).r * (1.0 - lamp);
+        gl_FragColor = vec4(vec3(0.42, 0.95, 0.66) * paint * 0.8, paint);
       }
     `,
   });

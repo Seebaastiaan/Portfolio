@@ -51,7 +51,7 @@ export function ProjectPanel({
         Full project page <span aria-hidden>→</span>
       </Link>
       <ProjectLinks project={project} className="mt-2" />
-      {project.clip && (
+      {project.clip?.src && (
         <>
           <p className="sr-only">On the screen: {project.clip.alt}</p>
           <button
@@ -67,7 +67,7 @@ export function ProjectPanel({
   );
 }
 
-/** The folder on the desk: the candidate, drawn like the rest of his work. */
+/** The folder on the desk: the candidate, drawn like the rest of the work. */
 export function FolderPanel({ heading }: { heading: Heading }) {
   const facts = [
     ["Role", personalInfo.role],
@@ -141,10 +141,57 @@ export function FolderPanel({ heading }: { heading: Heading }) {
   );
 }
 
+/** The clipboard: the interviewer's own form, with two boxes left to tick. */
+export function NotesPanel({ heading }: { heading: Heading }) {
+  const verdicts = ["Let’s talk", "Let’s talk today"];
+
+  return (
+    <>
+      <p className="anno">Interview notes</p>
+      <h2
+        ref={heading}
+        id="panel-title"
+        tabIndex={-1}
+        className="title mt-2 w-fit"
+      >
+        Your decision
+      </h2>
+      <dl className="anno mt-5 border-t border-line">
+        {[
+          ["Candidate", personalInfo.name],
+          ["Interviewer", "You"],
+          ["Looking for", personalInfo.status.replace(/^Open to /, "")],
+        ].map(([label, text]) => (
+          <div key={label} className="border-b border-line py-2.5">
+            <dt className="text-ink-soft">{label}</dt>
+            <dd className="first-letter:uppercase">{text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5">Tick one. It opens an email to Sebastian.</p>
+      <div className="mt-3 grid gap-2">
+        {verdicts.map((verdict) => (
+          <a
+            key={verdict}
+            href={`${socialLinks.email}?subject=${encodeURIComponent(verdict)}`}
+            className="btn anno justify-start! gap-3"
+          >
+            <span aria-hidden className="h-4 w-4 flex-none border border-current" />
+            {verdict}
+          </a>
+        ))}
+      </div>
+      <p className="mt-4 text-ink-soft">
+        There is no third box. Someone forgot to print it.
+      </p>
+    </>
+  );
+}
+
 /** How long the reels turn when there is nothing on the tape yet. */
 const BLANK_TAPE = 2600;
 
-/** The tape recorder: three questions, answered in his own voice. */
+/** The tape recorder: three questions, answered in Sebastian’s own voice. */
 export function RecorderPanel({
   heading,
   onRoll,
@@ -192,7 +239,7 @@ export function RecorderPanel({
         Three questions
       </h2>
       <p className="mt-2 text-ink-soft">
-        You’re the one interviewing. Pick a question and the tape plays his
+        You’re the one interviewing. Pick a question and the tape plays the
         answer.
       </p>
       <ol className="mt-5 border-t border-line">
@@ -222,7 +269,7 @@ export function RecorderPanel({
               href={`${socialLinks.email}?subject=${encodeURIComponent(tape[chosen].question)}`}
               className="anno link mt-2 inline-block py-2"
             >
-              Ask him by email
+              Ask by email
             </a>
           </>
         )}

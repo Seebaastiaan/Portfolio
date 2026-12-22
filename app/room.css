@@ -14,6 +14,10 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  cursor: grab;
+}
+.room:is([data-view="seated"], [data-view="standing"]):active {
+  cursor: grabbing;
 }
 
 .room-picture {
@@ -22,7 +26,7 @@
   opacity: 0;
   transition: opacity 0.6s ease;
 }
-.room-picture[data-ready="true"] {
+.room[data-ready="true"] .room-picture {
   opacity: 1;
 }
 
@@ -124,6 +128,78 @@
   }
 }
 
+.room kbd {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  font: inherit;
+}
+
+/* While the room holds the mouse: a dot that opens over what can be used. */
+.room-aim {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1.5px var(--color-night);
+  pointer-events: none;
+}
+.room-aim::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  border: 2px solid var(--color-paper);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-night);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.12s,
+    transform 0.12s var(--ease-draft);
+}
+.room-aim[data-on]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.room-menu {
+  position: absolute;
+  inset: 48px 0 0;
+  z-index: 3;
+  display: grid;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgb(11 12 18 / 0.72);
+}
+.room-menu > section {
+  width: min(100%, 340px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--color-paper);
+  background: var(--color-night);
+}
+.room-menu input {
+  accent-color: var(--color-paper);
+}
+.room-menu input[type="range"] {
+  width: 100%;
+  height: 32px;
+}
+.room-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.room-check input {
+  width: 18px;
+  height: 18px;
+}
+
 /* One box per thing in the room. The scene keeps it in place, frame by frame. */
 .spot {
   position: absolute;
@@ -144,8 +220,12 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 9px var(--color-night);
 }
-.thing > button:focus-visible {
+:is(.thing, .egg) > button:focus-visible {
   box-shadow: none;
+}
+/* Small things in front of the screens. */
+.egg {
+  z-index: 2;
 }
 .spot-label {
   position: absolute;
@@ -164,7 +244,8 @@
 }
 /* The sets carry their names on a plate; the label comes with the pointer. */
 @media (hover: hover) and (pointer: fine) {
-  .spot > button:not(:hover, :focus-visible) .spot-label {
+  .spot:not([data-aimed]) > button:not(:hover, :focus-visible) .spot-label,
+  [data-held] .spot:not([data-aimed]) .spot-label {
     display: none;
   }
 }
@@ -191,6 +272,18 @@
 .room-hint.aside {
   margin-right: 20px;
 }
+.room-secret {
+  pointer-events: none;
+}
+.room-secret p {
+  max-width: 460px;
+  padding: 10px 16px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-align: center;
+  text-wrap: balance;
+  animation: land 0.35s var(--ease-draft) both;
+}
 .room-hint button {
   min-height: 32px;
   letter-spacing: inherit;
@@ -206,7 +299,7 @@
   .for-touch {
     display: inline;
   }
-  .for-mouse {
+  .room .for-mouse {
     display: none;
   }
 }
@@ -313,8 +406,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .terminal,
-  .room-panel {
+  .room-panel,
+  .room-secret p {
     animation: none;
+  }
+  .room-aim::after {
+    transition: none;
   }
   .room-picture {
     transition: none;

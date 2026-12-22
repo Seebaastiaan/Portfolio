@@ -80,10 +80,11 @@ export interface Project {
   /** The project's real interface. */
   media: ImageMedia | VideoMedia;
   /**
-   * The same interface in use, on the project's television: a silent 4:3 loop
-   * of 8 to 15 seconds in public/room/clips, with a still beside it.
+   * The same interface in use. A project with one gets a television: a silent
+   * 4:3 loop of 8 to 15 seconds in public/room/clips, with a still beside it.
+   * Without `src` the television keeps showing the still.
    */
-  clip?: { src: string; poster: string; alt: string };
+  clip?: { src?: string; poster: string; alt: string };
   /** Optional second view of the figure. */
   model?: ModelId;
   /** Once it has any part, the figure on the home page links to /work/[id]. */
@@ -185,37 +186,28 @@ export const projects: Project[] = [
     liveLabel: "Visit site",
   },
   {
-    id: "learnquest",
-    title: "LearnQuest",
-    tagline: "Gamified exam prep, end-to-end.",
+    id: "luchador",
+    title: "Steal a Luchador!",
+    tagline: "A published Roblox experience.",
     description:
-      "A Duolingo-style learning platform for the UNAM entrance exam. More than 500 exercises, an SM-2 spaced-repetition engine, XP, lives and daily streaks — behind Google OAuth and Row Level Security on a Supabase-backed progress engine.",
-    year: "2025",
-    role: "Solo product engineer",
+      "A Roblox game I developed and published, implementing most of its core functionality independently: user interfaces and game logic, client–server communication through RemoteEvents, and player progress saved with DataStoreService.",
+    year: "2026",
+    role: "Game developer",
     media: {
       type: "image",
-      src: "/work/learnquest.jpg",
-      alt: "LearnQuest learning path for mathematics: a zigzag of lessons with the first one open, subject tabs and daily missions.",
-      width: 1920,
-      height: 1200,
-      mobile: { src: "/work/learnquest-mobile.jpg", width: 780, height: 976 },
+      src: "/work/luchador.jpg",
+      alt: "Steal a Luchador! key art: a Roblox character runs from masked wrestlers with a glowing egg.",
+      width: 768,
+      height: 432,
     },
+    // The still stays until there is a recording of the game.
     clip: {
-      src: "/room/clips/learnquest.mp4",
-      poster: "/room/clips/learnquest.jpg",
-      alt: "The learning path scrolling by, then a fractions exercise answered correctly.",
+      poster: "/room/clips/luchador.jpg",
+      alt: "The game’s key art: a Roblox character runs from masked wrestlers with a glowing egg.",
     },
-    model: "steps",
-    techStack: [
-      "Next.js",
-      "TypeScript",
-      "Supabase",
-      "PostgreSQL",
-      "Zustand",
-      "KaTeX",
-    ],
-    githubUrl: "https://github.com/Seebaastiaan/LearnQuest",
-    liveUrl: "https://learn-quest-theta.vercel.app",
+    techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
+    liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
+    liveLabel: "Play on Roblox",
   },
   {
     id: "uxersii",
@@ -241,6 +233,34 @@ export const projects: Project[] = [
     },
     model: "crate",
     techStack: ["React", "AI image detection", "Usability testing"],
+  },
+  {
+    id: "learnquest",
+    title: "LearnQuest",
+    tagline: "Gamified exam prep, end-to-end.",
+    description:
+      "A Duolingo-style learning platform for the UNAM entrance exam. More than 500 exercises, an SM-2 spaced-repetition engine, XP, lives and daily streaks — behind Google OAuth and Row Level Security on a Supabase-backed progress engine.",
+    year: "2025",
+    role: "Solo product engineer",
+    media: {
+      type: "image",
+      src: "/work/learnquest.jpg",
+      alt: "LearnQuest learning path for mathematics: a zigzag of lessons with the first one open, subject tabs and daily missions.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/learnquest-mobile.jpg", width: 780, height: 976 },
+    },
+    model: "steps",
+    techStack: [
+      "Next.js",
+      "TypeScript",
+      "Supabase",
+      "PostgreSQL",
+      "Zustand",
+      "KaTeX",
+    ],
+    githubUrl: "https://github.com/Seebaastiaan/LearnQuest",
+    liveUrl: "https://learn-quest-theta.vercel.app",
   },
 ];
 
@@ -283,25 +303,6 @@ export const moreWork: Project[] = [
     },
     techStack: ["FastAPI", "Python", "WebSocket", "React"],
     githubUrl: "https://github.com/Seebaastiaan/IA-code-analy",
-  },
-  {
-    id: "luchador",
-    title: "Steal a Luchador!",
-    tagline: "A published Roblox experience.",
-    description:
-      "A Roblox game I developed and published, implementing most of its core functionality independently: user interfaces and game logic, client–server communication through RemoteEvents, and player progress saved with DataStoreService.",
-    year: "2026",
-    role: "Game developer",
-    media: {
-      type: "image",
-      src: "/work/luchador.jpg",
-      alt: "Steal a Luchador! key art: a Roblox character runs from masked wrestlers with a glowing egg.",
-      width: 768,
-      height: 432,
-    },
-    techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
-    liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
-    liveLabel: "Play on Roblox",
   },
   {
     id: "mindfulspace",

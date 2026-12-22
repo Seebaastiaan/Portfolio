@@ -166,7 +166,7 @@ def television(n, src, G, scale, angle, shelf, yaw, tint, sat, val, plate):
     me.from_pydata([p for p in pts], [], f); uv = me.uv_layers.new(name="UVMap")
     for lp in me.loops: i, j = lp.vertex_index % (nx + 1), lp.vertex_index // (nx + 1); uv.data[lp.index].uv = (i / nx, j / ny)
     [setattr(p, "use_smooth", True) for p in me.polygons]
-    me.materials.append(picture(f"screen{n}", f"{POSTERS}/{['stuffplus','railsense','diskfull','learnquest','uxersii'][n-1]}.jpg", 1, 2.6)); s = put(bpy.data.objects.new(f"Screen{n}", me), None, loc, (0, 0, th), scale)
+    me.materials.append(picture(f"screen{n}", f"{POSTERS}/{['stuffplus','railsense','diskfull','luchador','uxersii'][n-1]}.jpg", 1, 2.6)); s = put(bpy.data.objects.new(f"Screen{n}", me), None, loc, (0, 0, th), scale)
     b = me.materials[0].node_tree.nodes["Principled BSDF"]; me.materials[0].node_tree.links.remove(b.inputs["Base Color"].links[0]); b.inputs["Base Color"].default_value = (0, 0, 0, 1)
     c = loc + rot @ mid * scale; w = (max(p.x for p in pts) - min(p.x for p in pts)) * scale; h = (max(p.z for p in pts) - min(p.z for p in pts)) * scale
     screens.append(dict(x=c.x, y=c.z, z=-c.y, yaw=-th, width=w, height=h))
@@ -206,16 +206,21 @@ def mask(loc, rot):
         fc.smooth = True
         for lp in fc.loops: c = lp.vert.co; lp[L].uv = (.5 + c.x / .205, .5 + c.z / .27)
     me = bpy.data.meshes.new("mask"); bm.to_mesh(me); bm.free(); m = picture("mask", f"{TX}/mask.png", .33); m.node_tree.nodes["Principled BSDF"].inputs["Sheen Weight"].default_value = .4; me.materials.append(m)
-    put(bpy.data.objects.new("mask", me), "wall", (0, 0, .155), parent=e, weight=2.); cyl("stand neck", .030, .05, (0, .01, .025), walnut, "wall", parent=e); cyl("stand foot", .07, .014, (0, .01, .007), walnut, "wall", parent=e)
+    k = put(bpy.data.objects.new("mask", me), "wall", (0, 0, .155), parent=e, weight=2.); k["node"] = "Mask"; cyl("stand neck", .030, .05, (0, .01, .025), walnut, "wall", parent=e); cyl("stand foot", .07, .014, (0, .01, .007), walnut, "wall", parent=e)
 t = TV[0][1]; mask((t.x + .02, t.y + .12, .86 + .411 * 1.85 - .004), (D(-4), 0, D(6)))
 
-# a stair with a flag: levels to climb
-def stair(loc, rot):
-    e = empty("stair", loc, rot)
-    for i in range(5): box(f"step{i}", (.052, .10, .030 * (i + 1)), (-.11 + .054 * i, 0, .015 * (i + 1)), (paper, ink)[i % 2], "wall", .003, parent=e, weight=1.6)
-    cyl("pole", .0028, .13, (.108, 0, .15 + .065), chrome, "wall", 8, bevel=0, parent=e, weight=1.6); me = bpy.data.meshes.new("flag"); me.from_pydata([(0, 0, .035), (0, 0, -.03), (.085, .012, .002)], [], [(0, 1, 2)]); me.materials.append(red); put(bpy.data.objects.new("flag", me), "wall", (.110, 0, .245), parent=e, weight=2)
-    cyl("token", .017, .028, (-.002, 0, .09 + .014), red, "wall", 20, r2=.010, parent=e, weight=1.6)
-t = TV[3][1]; stair((t.x + .0, t.y + .02, 1.27 + .455 * 1.15), (0, 0, D(-34)))
+# the egg from Steal a Luchador!, on a ring so it does not roll away
+def egg(loc):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=28, radius=1); L = bm.loops.layers.uv.new("UVMap")
+    for fc in bm.faces:
+        fc.smooth = True; us = [math.atan2(v.co.x, -v.co.y) / (2 * math.pi) + .5 for v in fc.verts if abs(v.co.z) < .999]; ref = us[0]
+        for lp in fc.loops:
+            p = lp.vert.co; u_ = sum(us) / len(us) if abs(p.z) > .999 else math.atan2(p.x, -p.y) / (2 * math.pi) + .5; lp[L].uv = (u_ + round(ref - u_), .5 + p.z / 2)
+    for v in bm.verts: x, y, z = v.co; w = .058 * (1 - .16 * z); v.co = (x * w, y * w, z * .078)
+    me = bpy.data.meshes.new("egg"); bm.to_mesh(me); bm.free(); m = picture("egg", f"{TX}/egg.png", .22, .25); me.materials.append(m)
+    o = put(bpy.data.objects.new("egg", me), "wall", loc + Vector((0, 0, .086)), (D(5), D(-7), D(-20)), weight=2.2); o["node"] = "Egg"
+    cyl("egg ring", .034, .016, loc + Vector((0, 0, .008)), walnut, "wall", 28, weight=1.4)
+t = TV[3][1]; egg(Vector((t.x + .02, t.y + .02, 1.27 + .455 * 1.15)))
 
 # ── the desk ───────────────────────────────────────────────────────────
 DT = .725; desk = put(model("metal_office_desk"), "desk", (0, .92, 0), scale=.92); 
@@ -229,7 +234,7 @@ card("folder front", .250, .342, (0, 0, .0105), (D(.6), 0, 0), folder_m, "desk",
 l, r_ = flat(.33, .88, -11, .003); e = empty("clip", l, r_); c = put(model("clipboard", faces=2600), "desk", (0, 0, 0), (0, 0, D(180)), parent=e, weight=1.2); card("form", .200, .272, (0, -.012, .0052), (0, 0, 0), picture("form", f"{TX}/clipboard.png", .75, tint=(.8, .79, .76)), "desk", parent=e, cuts=4, curl=.015, weight=2.4)
 pen = put(model("stationery_supplies", lambda n: n.endswith("pencil_used")), "desk", (.40, .835, DT + .066 + .012), (0, 0, D(58)), weight=1.5)
 # baseball, disk
-put(model("baseball_01", faces=1800), "desk", (.165, 1.105, DT + .048), (D(40), D(20), D(65)), 1.28, weight=2.2)
+ball = put(model("baseball_01", faces=1800), "desk", (.165, 1.105, DT + .048), (D(40), D(20), D(65)), 1.28, weight=2.2); ball["node"] = "Ball"
 def disk(loc, rot):
     e = empty("disk", loc, rot); s = 1.45; e.scale = (s,) * 3
     box("disk body", (.102, .147, .018), (0, 0, .009), alu, "desk", .004, parent=e, weight=1.6); box("disk well", (.090, .128, .002), (0, .004, .0181), black, "desk", .001, parent=e, weight=1.4)
@@ -317,7 +322,14 @@ light("fill", "AREA", (-.2, -1.2, 2.5), (0, 1.9, 1.1), 17, (1, .74, .52), 1.6)
 light("moon", "AREA", (1.0, Y1 + .25, 2.05), (.2, .3, .9), 60, (.36, .52, 1.0), (1.9, .8))
 light("street", "AREA", (1.4, Y1 + .3, 1.75), (-1.0, 1.0, 2.5), 16, (1, .48, .18), (1.2, .3))
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.10, .14, .30, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .10
-json.dump(dict(screens=screens, terminal=terminal, bulb=list(bulb)), open(f"{WORK}/layout.json", "w"), indent=1)
+# what can be touched besides the screens: a rectangle around each, facing the chair
+def around(*names):
+    deps(); eye = Vector((0, 0, 1.25)); pts = [o.matrix_world @ v.co for n in names for o in bpy.data.objects if o.type == "MESH" and (o.name.split(".")[0] == n.split(".")[0] or o.name.startswith(n + " ") or (n == "fruit" and o.name.startswith("fruit"))) for v in o.data.vertices]
+    lo, hi = [Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max)]; c = (lo + hi) / 2; d = (c - eye).normalized(); side = d.cross(Vector((0, 0, 1))).normalized(); up = side.cross(d); a_, b_ = [p.dot(side) for p in pts], [p.dot(up) for p in pts]
+    c = side * (min(a_) + max(a_)) / 2 + up * (min(b_) + max(b_)) / 2 + d * c.dot(d); r = lambda v: round(v, 3)
+    return dict(x=r(c.x), y=r(c.z), z=r(-c.y), width=r(max(a_) - min(a_)), height=r(max(b_) - min(b_)), yaw=r(math.degrees(math.atan2(d.x, d.y))), pitch=r(math.degrees(math.asin(d.z))))
+things = dict(lamp=around("lamp"), mask=around("mask"), ball=around(ball.name), egg=around("egg"), crate=around("crate", "fruit"), disk=around("disk", "platter"), notes=around("form"), map=around("rail map"))
+json.dump(dict(screens=screens, terminal=terminal, bulb=list(bulb), things=things), open(f"{WORK}/layout.json", "w"), indent=1)
 
 # ── cameras and render settings ────────────────────────────────────────
 def cam(name, loc, yaw, pitch, fov, shift=0):

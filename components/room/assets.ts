@@ -62,6 +62,16 @@ export async function loadPicture(
   return upload(texture, gl);
 }
 
+/** The same light without the lamp, for whoever switches it off. */
+export async function loadDark(
+  gl: WebGLRenderer,
+): Promise<Record<Atlas, Texture>> {
+  const [wall, desk, room] = await Promise.all(
+    atlases.map((name) => loadPicture(`${FOLDER}/${name}-dark.webp`, gl)),
+  );
+  return { wall, desk, room };
+}
+
 export async function loadRoom(gl: WebGLRenderer): Promise<RoomAssets> {
   const ktx2 = new KTX2Loader()
     .setTranscoderPath(`${FOLDER}/basis/`)

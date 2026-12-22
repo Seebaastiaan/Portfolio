@@ -6,7 +6,7 @@ Everything in `public/room` except the project clips is generated from this fold
 2. `node draw.mjs` draws the room's own textures. They are already in `textures`; run it only after changing them.
 3. `blender -b --factory-startup -P scene.py` builds the room and saves `work/room.blend`.
 4. `blender -b work/room.blend -P preview.py -- 40 seat lobby` renders quick views to judge the light.
-5. `blender -b work/room.blend -P bake.py` bakes the light. It takes about 7 minutes on an RTX 3050.
+5. `blender -b work/room.blend -P bake.py` bakes the light. It takes about 9 minutes on an RTX 3050. Each part is also baked with the lamp off.
 6. `node compress.mjs` writes the final files to `public/room`.
 7. `blender -b work/room.blend -P share.py` renders the photo behind the share image, `assets/room.jpg`.
 

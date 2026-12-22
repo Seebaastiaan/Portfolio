@@ -12,11 +12,13 @@ Next.js 16 (App Router, fully static), React 19, TypeScript, Tailwind CSS 4, thr
 
 ## Decisions worth a look
 
-**The room is a picture, the interface is HTML.** Every object you can use is a real `<button>` placed over the canvas each frame, so the keyboard, screen readers and the browser's own focus work as on any page. All text is in the DOM. See [`InterviewRoom.tsx`](components/room/InterviewRoom.tsx).
+**The room is a picture, the interface is HTML.** Every object you can use is a real `<button>` placed over the canvas each frame, so the keyboard, screen readers and the browser's own focus work as on any page. All text is in the DOM. See [`Inside.tsx`](components/room/Inside.tsx).
+
+**The mouse works as in a first-person game.** The room holds the pointer, reads raw movement without the system's acceleration, and turns 0.022° per step times the visitor's sensitivity, the scale many shooters use. Esc brings the cursor back with a pause menu. Where the browser refuses the pointer, dragging looks around and every object can still be clicked. See [`pointer.ts`](components/room/pointer.ts) and [`camera.ts`](components/room/camera.ts).
 
 **The room never stands in the way.** The cover is plain HTML and works before any 3D is downloaded. Without WebGL, with reduced motion, with data saver on, or if the room takes more than 8 seconds, the page puts [`/work`](https://portfolio-sebas-jara24.vercel.app/work) first. The résumé link is visible in every view.
 
-**The light is baked, the screens are not.** Blender computes the lamp, the window and the glow of each television once. The browser only adds them up, so a frame takes 11 draw calls, and a television lights the desk when it turns on. The scene stops drawing when nothing moves. See [`materials.ts`](components/room/materials.ts), and [`art/room`](art/room) to rebuild it.
+**The light is baked, the screens are not.** Blender computes the lamp, the window and the glow of each television once. The browser only adds them up, so a frame takes 15 draw calls, and a television lights the desk when it turns on. The scene stops drawing when nothing moves. See [`materials.ts`](components/room/materials.ts), and [`art/room`](art/room) to rebuild it.
 
 **WebGL contexts live only while they are needed.** Browsers cap how many WebGL contexts a page can hold. three.js is downloaded the first time someone switches a figure to `Model`. From then on, an `IntersectionObserver` creates the context when that figure comes near the screen and destroys it, canvas included, when it leaves. The model's angle is remembered, so it comes back as it was left. If WebGL is missing, the figure returns to the capture. See [`ModelViewport.tsx`](components/ModelViewport.tsx) and [`FigureMedia.tsx`](components/FigureMedia.tsx).
 

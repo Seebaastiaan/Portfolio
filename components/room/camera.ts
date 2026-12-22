@@ -4,15 +4,8 @@
  */
 import type { RoomState, View } from "@/lib/room";
 import type { PerspectiveCamera } from "three";
-import {
-  BEHIND,
-  EYE,
-  LOOK_PITCH,
-  LOOK_YAW,
-  type Spot,
-  STANDING_EYE,
-  tvSpots,
-} from "./layout";
+import { BEHIND, EYE, type Spot, STANDING_EYE, tvSpots } from "./layout";
+import type { MouseSettings } from "./pointer";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 const clamp = (v: number, min: number, max: number) =>
@@ -51,22 +44,50 @@ const SECONDS: Record<View, number> = {
 };
 const SIT_DOWN = 1.8;
 
-/** How far the view leans with the mouse, anywhere in the window. */
-const LEAN = { yaw: deg(4), pitch: deg(2.5) };
-/** Past this point, 0 to 1 from the middle, the mouse pushes the view round. */
-const EDGE = 0.72;
-/** Turning speed with the mouse right at the edge, radians per second. */
-const PUSH_SPEED = deg(45);
+/**
+ * Degrees the view turns for each step of the mouse, at sensitivity 1. The
+ * figure many shooters share, so a number brought from one of them feels right.
+ */
+const DEGREES_PER_STEP = 0.022;
 
-/** How quickly the view catches up with the pointer; higher is snappier. */
+/** How quickly the view turns to what the keyboard chose. */
 const LOOK_SPEED = 5;
 /** Below this the view counts as still, and the room stops drawing. */
 const STILL = 0.0004;
 
-/** From the chair, the desk and the lowest televisions fit in one look. */
-const SEAT_PITCH = deg(-7.5);
-/** Standing, the visitor looks down at a low table. */
-const STANDING = { x: 0.1, z: -0.1, pitch: deg(-14) };
+interface Direction {
+  yaw: number;
+  pitch: number;
+}
+
+/** Where someone stands or sits, where they first look, and how far they can. */
+interface Place {
+  x: number;
+  y: number;
+  ahead: Direction;
+  pitch: [min: number, max: number];
+  /** To each side; without it they can turn all the way round. */
+  yaw?: number;
+}
+const CHAIR: Place = {
+  x: 0,
+  y: EYE,
+  // Low enough for the desk and the bottom televisions to fit in one look.
+  ahead: { yaw: 0, pitch: deg(-7.5) },
+  pitch: [deg(-60), deg(40)],
+  yaw: deg(100),
+};
+const FEET: Place & { z: number } = {
+  x: 0.1,
+  y: STANDING_EYE,
+  z: -0.1,
+  ahead: { yaw: BEHIND, pitch: deg(-14) },
+  pitch: [deg(-60), deg(45)],
+};
+
+/** The same direction, by the shortest way round from another. */
+const nearest = (yaw: number, to: number) =>
+  yaw + Math.round((to - yaw) / (2 * Math.PI)) * 2 * Math.PI;
 
 const ease = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -75,13 +96,6 @@ const ease = (t: number) =>
 function seatFov(aspect: number) {
   return clamp(2 * Math.atan(Math.tan(deg(40)) / aspect), deg(46), deg(70));
 }
-
-/** How hard the pointer pushes against an edge, −1 to 1. */
-const edgePush = (v: number) =>
-  Math.sign(v) * clamp((Math.abs(v) - EDGE) / (1 - EDGE), 0, 1);
-
-const clampYaw = (v: number) => clamp(v, -LOOK_YAW, LOOK_YAW);
-const clampPitch = (v: number) => clamp(v, -LOOK_PITCH, LOOK_PITCH);
 
 /** On an upright phone the chair sits further back, so the side bays peek in. */
 const seatBack = (aspect: number) => (aspect < 1 ? 0.5 : 0);
@@ -113,12 +127,6 @@ function facing(spot: Spot, frame: Frame): Pose {
   };
 }
 
-interface Direction {
-  yaw: number;
-  pitch: number;
-}
-const ahead = (): Direction => ({ yaw: 0, pitch: 0 });
-
 export class RoomCamera {
   private view: View = "lobby";
   private spot: Spot = tvSpots[0];
@@ -126,26 +134,16 @@ export class RoomCamera {
   private now: Pose | null = null;
   private progress = 1;
   private seconds = 1;
-  /** Where the visitor is looking right now, on the way to `turn + lean`. */
-  private look = ahead();
-  /** The direction chosen with a finger, the keyboard or the window's edge. */
-  private turn = ahead();
-  private lean = ahead();
-  private push = ahead();
-  /** The mouse is over something it could click. */
-  private held = false;
+  /** Where the visitor is looking right now, on the way to `turn`. */
+  private look = CHAIR.ahead;
+  private turn = CHAIR.ahead;
   private seatZ = 0;
 
   /** Start travelling to a view. `cut` jumps there instead. */
   go(state: RoomState, spot: Spot | undefined, cut: boolean) {
     if (state.view === this.view && (!spot || spot === this.spot)) return;
-    this.push = ahead();
-    // Standing up turns round, so what was ahead no longer is.
-    if (this.view === "lobby" || this.isUp() || state.view === "standing") {
-      this.look = ahead();
-      this.turn = ahead();
-      this.lean = ahead();
-    }
+    // Sitting down and standing up turn round, so they start by looking ahead.
+    const fresh = this.view === "lobby" || this.isUp();
     this.seconds =
       this.view === "lobby" && state.view === "seated"
         ? SIT_DOWN
@@ -153,12 +151,13 @@ export class RoomCamera {
           ? SECONDS.standing
           : SECONDS[state.view];
     this.view = state.view;
+    if (fresh || this.isUp()) this.look = this.turn = this.place().ahead;
     if (spot) {
       this.spot = spot;
       // Come back looking at whatever was open.
       if (!this.isUp()) {
         this.lookAt(spot);
-        this.look = { ...this.turn };
+        this.look = this.turn;
       }
     }
     this.from = this.now;
@@ -169,56 +168,44 @@ export class RoomCamera {
     return this.view === "standing" || this.view === "terminal";
   }
 
-  /**
-   * Mouse position across the window, −1 to 1 on each axis. The view leans a
-   * little with it and turns only near the edges. `aiming` stops it where it
-   * is, so a screen never slips from under the pointer about to click it.
-   */
-  lookWithMouse(x: number, y: number, aiming: boolean) {
-    if (aiming) {
-      this.push = ahead();
-      if (!this.held) {
-        this.lean = {
-          yaw: this.look.yaw - this.turn.yaw,
-          pitch: this.look.pitch - this.turn.pitch,
-        };
-      }
-    } else {
-      this.push = { yaw: edgePush(x), pitch: -edgePush(y) };
-      this.lean = { yaw: x * LEAN.yaw, pitch: -y * LEAN.pitch };
-    }
-    this.held = aiming;
+  private place() {
+    return this.isUp() ? FEET : CHAIR;
   }
 
-  /** The mouse left the room. */
-  release() {
-    this.push = ahead();
+  private face(yaw: number, pitch: number) {
+    const { yaw: side = Infinity, pitch: limits } = this.place();
+    this.turn = {
+      yaw: clamp(yaw, -side, side),
+      pitch: clamp(pitch, ...limits),
+    };
   }
 
-  /** Finger movement in pixels. The room follows the finger. */
+  /** Mouse movement while the room holds it: straight to the view, unsmoothed. */
+  steer(dx: number, dy: number, { sensitivity, inverted }: MouseSettings) {
+    const perStep = deg(DEGREES_PER_STEP * sensitivity);
+    this.face(
+      this.look.yaw + dx * perStep,
+      this.look.pitch + dy * perStep * (inverted ? 1 : -1),
+    );
+    this.look = this.turn;
+  }
+
+  /** Dragging, in pixels: the room follows the finger or the cursor. */
   drag(dx: number, dy: number, width: number, height: number) {
     const perPixel = seatFov(width / height) / height;
-    this.turn = {
-      yaw: clampYaw(this.turn.yaw - dx * perPixel),
-      pitch: clampPitch(this.turn.pitch + dy * perPixel),
-    };
+    this.face(this.look.yaw - dx * perPixel, this.look.pitch + dy * perPixel);
+    this.look = this.turn;
   }
 
+  /** Turn towards something, for the keyboard. */
   lookAt(spot: Spot) {
-    const up = this.isUp();
-    const [x, y, z, yaw, pitch] = up
-      ? [STANDING.x, STANDING_EYE, STANDING.z, BEHIND, STANDING.pitch]
-      : [0, EYE, this.seatZ, 0, SEAT_PITCH];
+    const { x, y } = this.place();
     const across = spot.x - x;
-    const forward = z - spot.z;
-    this.lean = ahead();
-    this.push = ahead();
-    this.turn = {
-      yaw: clampYaw(Math.atan2(across, forward) - yaw),
-      pitch: clampPitch(
-        Math.atan((spot.y - y) / Math.hypot(across, forward)) - pitch,
-      ),
-    };
+    const forward = (this.isUp() ? FEET.z : this.seatZ) - spot.z;
+    this.face(
+      nearest(Math.atan2(across, forward), this.look.yaw),
+      Math.atan((spot.y - y) / Math.hypot(across, forward)),
+    );
   }
 
   private goal(frame: Frame): Pose {
@@ -245,20 +232,18 @@ export class RoomCamera {
         return facing(this.spot, frame);
       case "seated":
         return {
-          x: 0,
-          y: EYE,
+          x: CHAIR.x,
+          y: CHAIR.y,
           z: this.seatZ,
-          yaw: this.look.yaw,
-          pitch: this.look.pitch + SEAT_PITCH,
+          ...this.look,
           ...centred,
         };
       case "standing":
         return {
-          x: STANDING.x,
-          y: STANDING_EYE,
-          z: STANDING.z,
-          yaw: BEHIND + this.look.yaw,
-          pitch: this.look.pitch + STANDING.pitch,
+          x: FEET.x,
+          y: FEET.y,
+          z: FEET.z,
+          ...this.look,
           ...centred,
         };
     }
@@ -268,25 +253,23 @@ export class RoomCamera {
   update(camera: PerspectiveCamera, frame: Frame, dt: number): boolean {
     this.seatZ = seatBack(frame.width / frame.height);
     const catchUp = 1 - Math.exp(-dt * LOOK_SPEED);
-    const { look, turn, lean, push } = this;
-    turn.yaw = clampYaw(turn.yaw + push.yaw * PUSH_SPEED * dt);
-    turn.pitch = clampPitch(turn.pitch + push.pitch * PUSH_SPEED * dt);
-    const lookGoal = {
-      yaw: clampYaw(turn.yaw + lean.yaw),
-      pitch: clampPitch(turn.pitch + lean.pitch),
-    };
-    look.yaw += (lookGoal.yaw - look.yaw) * catchUp;
-    look.pitch += (lookGoal.pitch - look.pitch) * catchUp;
+    const { look, turn } = this;
     const looking =
-      Math.abs(lookGoal.yaw - look.yaw) > STILL ||
-      Math.abs(lookGoal.pitch - look.pitch) > STILL;
-    if (!looking) this.look = lookGoal;
+      Math.abs(turn.yaw - look.yaw) > STILL ||
+      Math.abs(turn.pitch - look.pitch) > STILL;
+    this.look = looking
+      ? {
+          yaw: look.yaw + (turn.yaw - look.yaw) * catchUp,
+          pitch: look.pitch + (turn.pitch - look.pitch) * catchUp,
+        }
+      : turn;
 
     const goal = this.goal(frame);
     this.progress = Math.min(1, this.progress + dt / this.seconds);
     const from = this.from;
     if (from && this.progress < 1) {
       const k = ease(this.progress);
+      from.yaw = nearest(from.yaw, goal.yaw);
       for (const key of Object.keys(goal) as (keyof Pose)[]) {
         goal[key] = from[key] + (goal[key] - from[key]) * k;
       }

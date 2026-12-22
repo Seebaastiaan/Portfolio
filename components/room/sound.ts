@@ -56,6 +56,27 @@ export class RoomSound {
     this.burst({ from: pitch, to: pitch * 0.8, q: 3, gain: 0.09, seconds: 0.035 });
   }
 
+  /** Three rounds of the bell at the side of a ring. */
+  bell() {
+    for (const wait of [0, 0.34, 0.68]) {
+      for (const [partial, level] of [[1, 0.09], [2.76, 0.05], [5.4, 0.03]]) {
+        this.ring(740 * partial, level, 1.4 / partial, wait);
+      }
+    }
+  }
+
+  /** Something small landing on the desk, twice. */
+  hop() {
+    this.thump(150, 0.2, 0.42);
+    this.thump(130, 0.08, 0.68);
+  }
+
+  /** A platter spinning up. */
+  spin() {
+    this.burst({ from: 180, to: 2400, q: 14, gain: 0.12, seconds: 1.1 });
+    this.click();
+  }
+
   /** The hiss of the tape while the reels turn. */
   tape(rolling: boolean) {
     this.hiss ??= this.loop(4200, "highpass", 0);
@@ -125,8 +146,21 @@ export class RoomSound {
     source.stop(end);
   }
 
-  private thump(frequency: number, level: number) {
-    const start = this.context.currentTime;
+  private ring(frequency: number, level: number, seconds: number, wait: number) {
+    const start = this.context.currentTime + wait;
+    const oscillator = this.context.createOscillator();
+    oscillator.frequency.value = frequency;
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(level, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
+    oscillator.connect(gain).connect(this.out);
+    oscillator.start(start);
+    oscillator.stop(start + seconds);
+  }
+
+  private thump(frequency: number, level: number, wait = 0) {
+    const start = this.context.currentTime + wait;
     const oscillator = this.context.createOscillator();
     oscillator.frequency.setValueAtTime(frequency, start);
     oscillator.frequency.exponentialRampToValueAtTime(frequency / 2.5, start + 0.12);
