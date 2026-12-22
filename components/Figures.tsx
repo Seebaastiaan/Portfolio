@@ -1,7 +1,9 @@
-import { projects, type Project } from "@/lib/data";
+import { moreWork, projects, type Project } from "@/lib/data";
 import FigureMedia from "./FigureMedia";
+import LoopVideo from "./LoopVideo";
 import Measure from "./Measure";
 import { ProjectFacts, ProjectLinks } from "./ProjectFacts";
+import Screenshot from "./Screenshot";
 import { Zone } from "./Zone";
 
 /** Width of the drawing column at each breakpoint. */
@@ -56,6 +58,40 @@ function Figure({ project, number }: { project: Project; number: number }) {
   );
 }
 
+/** One line of the compact list: a thumbnail, what it is, and where to find it. */
+function Entry({ project }: { project: Project }) {
+  const { media } = project;
+
+  return (
+    <li className="grid gap-x-8 gap-y-4 border-t border-line px-5 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:px-8 lg:grid-cols-[240px_minmax(0,1fr)_260px] lg:px-12">
+      <div className="h-fit border border-line max-sm:max-w-[240px]">
+        {media.type === "image" ? (
+          <Screenshot
+            media={media}
+            sizes="240px"
+          />
+        ) : (
+          <LoopVideo media={media} />
+        )}
+      </div>
+      <div>
+        <h4 className="title text-[22px]">{project.title}</h4>
+        <p className="mt-1 text-ink-soft">{project.tagline}</p>
+        <p className="mt-3 max-w-[62ch] text-[15px] leading-[1.6]">
+          {project.description}
+        </p>
+      </div>
+      <div className="anno sm:max-lg:col-start-2">
+        <p>
+          {project.year} <span className="text-ink-soft">/</span> {project.role}
+        </p>
+        <p className="mt-2 text-ink-soft">{project.techStack.join(", ")}</p>
+        <ProjectLinks project={project} className="mt-1" />
+      </div>
+    </li>
+  );
+}
+
 export default function Figures() {
   return (
     <Zone id="work" letter="B" label="Figures">
@@ -69,6 +105,15 @@ export default function Figures() {
       {projects.map((project, i) => (
         <Figure key={project.id} project={project} number={i + 1} />
       ))}
+
+      <h3 className="anno border-t border-line px-5 pb-3 pt-10 font-medium sm:px-8 lg:px-12">
+        More work
+      </h3>
+      <ul>
+        {moreWork.map((project) => (
+          <Entry key={project.id} project={project} />
+        ))}
+      </ul>
     </Zone>
   );
 }
