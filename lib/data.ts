@@ -214,7 +214,7 @@ export const projects: Project[] = [
     title: "UxerSii",
     tagline: "Less food waste, by donation and detection.",
     description:
-      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model. In 2026 I redesigned its landing page.",
+      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model.",
     year: "2024",
     role: "Frontend developer",
     award: "3rd place nationwide — Best High School Prototype",
