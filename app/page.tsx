@@ -1,19 +1,13 @@
-import Figures from "@/components/Figures";
-import Hero from "@/components/Hero";
-import Materials from "@/components/Materials";
-import SheetHeader from "@/components/SheetHeader";
-import TitleBlock from "@/components/TitleBlock";
+import InterviewRoom from "@/components/room/InterviewRoom";
+import type { Metadata, Viewport } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+export const viewport: Viewport = {
+  themeColor: "#121319",
+  colorScheme: "dark",
+};
 
 export default function Home() {
-  return (
-    <div className="sheet min-h-screen">
-      <SheetHeader />
-      <main>
-        <Hero />
-        <Figures />
-        <Materials />
-        <TitleBlock />
-      </main>
-    </div>
-  );
+  return <InterviewRoom />;
 }

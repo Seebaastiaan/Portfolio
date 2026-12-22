@@ -105,7 +105,7 @@ function Entry({ project }: { project: Project }) {
 
 export default function Figures() {
   return (
-    <Zone id="work" letter="B" label="Figures">
+    <Zone id="figures" letter="B" label="Figures">
       <div className="anno flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-5 py-3 sm:px-8 lg:px-12">
         <h2 className="font-medium">Figures 1—{projects.length}</h2>
         <span className="text-ink-soft max-sm:hidden">

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The texture decoder that ships with three.js.
+    "public/room/basis/**",
+    // Tools that run by hand to rebuild the room.
+    "art/**",
   ]),
 ]);
 

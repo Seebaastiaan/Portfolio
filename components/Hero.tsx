@@ -43,7 +43,7 @@ export default function Hero() {
                 ))}
               </ul>
               <div className="anno mt-5 flex flex-wrap gap-3">
-                <a href="#work" className="btn">
+                <a href="#figures" className="btn">
                   View work <span aria-hidden>↓</span>
                 </a>
                 <a

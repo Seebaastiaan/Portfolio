@@ -97,7 +97,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
           aria-label="More projects"
           className="anno flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line px-5 py-5 sm:px-8 lg:px-12"
         >
-          <Link href="/#work" className="link py-2">
+          <Link href="/work#figures" className="link py-2">
             <span aria-hidden>←</span> All work
           </Link>
           <a href={socialLinks.email} className="link py-2">

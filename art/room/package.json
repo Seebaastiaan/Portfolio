@@ -1,0 +1,15 @@
+{
+  "name": "room-art",
+  "private": true,
+  "type": "module",
+  "description": "Tools that rebuild public/room. The site itself does not need them.",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "ktx2-encoder": "^0.6.0",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6"
+  }
+}

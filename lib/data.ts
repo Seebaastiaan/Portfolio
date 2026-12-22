@@ -79,6 +79,12 @@ export interface Project {
   award?: string;
   /** The project's real interface. */
   media: ImageMedia | VideoMedia;
+  /**
+   * The same interface in use. A project with one gets a television: a silent
+   * 4:3 loop of 8 to 15 seconds in public/room/clips, with a still beside it.
+   * Without `src` the television keeps showing the still.
+   */
+  clip?: { src?: string; poster: string; alt: string };
   /** Optional second view of the figure. */
   model?: ModelId;
   /** Once it has any part, the figure on the home page links to /work/[id]. */
@@ -109,6 +115,11 @@ export const projects: Project[] = [
       height: 1200,
       mobile: { src: "/work/stuffplus-mobile.jpg", width: 780, height: 976 },
     },
+    clip: {
+      src: "/room/clips/stuffplus.mp4",
+      poster: "/room/clips/stuffplus.jpg",
+      alt: "The pitch simulator switching between the catcher's, side and broadcast cameras, and from a fastball to a sweeper.",
+    },
     model: "pitch",
     techStack: ["React", "three.js", "Trackman data", "Vercel"],
     githubUrl: "https://github.com/JoahanMorales/stuffplus2240",
@@ -131,6 +142,11 @@ export const projects: Project[] = [
       width: 1920,
       height: 1200,
       mobile: { src: "/work/railsense-mobile.jpg", width: 780, height: 976 },
+    },
+    clip: {
+      src: "/room/clips/railsense.mp4",
+      poster: "/room/clips/railsense.jpg",
+      alt: "The dashboard moving from the metro heat map to the city comparison, the complaint trends and the global index.",
     },
     model: "rail",
     techStack: [
@@ -160,9 +176,65 @@ export const projects: Project[] = [
       width: 1800,
       height: 1202,
     },
+    clip: {
+      src: "/room/clips/diskfull.mp4",
+      poster: "/room/clips/diskfull.jpg",
+      alt: "The disk map drilling into a folder, then the cleanup list sorted by risk and 6.2 GB freed.",
+    },
     techStack: ["SwiftUI", "macOS"],
     liveUrl: "https://diskfull.pages.dev",
     liveLabel: "Visit site",
+  },
+  {
+    id: "luchador",
+    title: "Steal a Luchador!",
+    tagline: "A published Roblox experience.",
+    description:
+      "A Roblox game I developed and published, implementing most of its core functionality independently: user interfaces and game logic, client–server communication through RemoteEvents, and player progress saved with DataStoreService.",
+    year: "2026",
+    role: "Game developer",
+    media: {
+      type: "image",
+      src: "/work/luchador.jpg",
+      alt: "Steal a Luchador! key art: a Roblox character runs from masked wrestlers with a glowing egg.",
+      width: 768,
+      height: 432,
+    },
+    clip: {
+      src: "/room/clips/luchador.mp4",
+      poster: "/room/clips/luchador.jpg",
+      alt: "The player steals an egg, runs from the wrestler who wakes up and escapes, then opens the training upgrades, the season pass and the shop.",
+    },
+    techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
+    liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
+    liveLabel: "Play on Roblox",
+  },
+  {
+    id: "uxersii",
+    title: "UxerSii",
+    tagline: "Less food waste, by donation and detection.",
+    description:
+      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model.",
+    year: "2024",
+    role: "Frontend developer",
+    award: "3rd place nationwide — Best High School Prototype",
+    media: {
+      type: "image",
+      src: "/work/uxersii.jpg",
+      alt: "UxerSii home page: a banner about rescuing food above a row of food categories.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/uxersii-mobile.jpg", width: 780, height: 976 },
+    },
+    clip: {
+      src: "/room/clips/uxersii.mp4",
+      poster: "/room/clips/uxersii.jpg",
+      alt: "The redesigned landing page: a market stall, a photo of an apple that rots as a slider moves, and a map of the pickup points.",
+    },
+    model: "crate",
+    techStack: ["React", "AI image detection", "Usability testing"],
+    liveUrl: "https://github.com/Seebaastiaan/uxersii-redesign",
+    liveLabel: "See the redesign",
   },
   {
     id: "learnquest",
@@ -192,25 +264,77 @@ export const projects: Project[] = [
     githubUrl: "https://github.com/Seebaastiaan/LearnQuest",
     liveUrl: "https://learn-quest-theta.vercel.app",
   },
+];
+
+/**
+ * The three questions on the tape recorder. An answer without `audio` shows a
+ * placeholder; the captions are required as soon as there is one.
+ */
+export interface TapeQuestion {
+  question: string;
+  answer?: {
+    /** Recorded by Sebastian: a file in public/room/tape. */
+    audio: string;
+    /** What is being said, from each second on. */
+    captions: { at: number; text: string }[];
+  };
+}
+
+export const tape: TapeQuestion[] = [
   {
-    id: "uxersii",
-    title: "UxerSii",
-    tagline: "Less food waste, by donation and detection.",
-    description:
-      "Recorded usability tests cut interaction times by 30%. An app that reduces food waste through donations and AI detection of the condition of fruit and vegetables from a photo. I designed and built the whole responsive React frontend, then wired it to the backend and the model.",
-    year: "2024",
-    role: "Frontend developer",
-    award: "3rd place nationwide — Best High School Prototype",
-    media: {
-      type: "image",
-      src: "/work/uxersii.jpg",
-      alt: "UxerSii home page: a banner about rescuing food above a row of food categories.",
-      width: 1920,
-      height: 1200,
-      mobile: { src: "/work/uxersii-mobile.jpg", width: 780, height: 976 },
+    question: "Tell me about yourself.",
+    answer: {
+      audio: "/room/tape/about-me.m4a",
+      captions: [
+        { at: 0.8, text: "Hi, I’m Sebastian, and I’m a frontend developer." },
+        { at: 4.7, text: "I like building things people can actually touch and play with." },
+        { at: 10.4, text: "This year I was part of the team that won the ISAC Sports Analytics Hackathon." },
+        { at: 16.1, text: "In this event I built an interface and a 3D lab where you can see how every pitch moves." },
+        { at: 24.1, text: "Also in this year I made DiskFull, a Mac app, completely on my own," },
+        { at: 30, text: "and I published a game on Roblox." },
+        { at: 32.3, text: "Now I’m looking for an internship or a junior role," },
+        { at: 35.4, text: "and a team where I can learn from people who care about the details." },
+        { at: 39.9, text: "And thanks for sitting down. Feel free to look around." },
+      ],
     },
-    model: "crate",
-    techStack: ["React", "AI image detection", "Usability testing"],
+  },
+  {
+    question: "Walk me through something you built.",
+    answer: {
+      audio: "/room/tape/stuffplus.m4a",
+      captions: [
+        { at: 0.8, text: "Let me tell you about Stuff+," },
+        { at: 3.3, text: "the program that won the hackathon from ISAC, the Sports Analytics Hackathon." },
+        { at: 9.4, text: "So we had three seasons of pitch-by-pitch data from the Mexican baseball league." },
+        { at: 15.3, text: "First of all, I helped clean and process this data so the model could be trained." },
+        { at: 22.3, text: "But a table full of numbers doesn’t tell you much about a pitch." },
+        { at: 26.7, text: "So I built the interface in React, and a 3D lab with three.js." },
+        { at: 32.7, text: "So you pick a pitch, you throw it, and you watch it move from different cameras," },
+        { at: 38, text: "with its score right next to it." },
+        { at: 41.2, text: "What I took from that is, I think, that good data still needs a good interface." },
+        { at: 49.8, text: "So that project is on the TV in the middle, if you want to try it." },
+      ],
+    },
+  },
+  {
+    question: "Why frontend?",
+    answer: {
+      audio: "/room/tape/why-frontend.m4a",
+      captions: [
+        { at: 0.8, text: "Because it’s the part people actually meet." },
+        { at: 4.6, text: "For example, in 2024 I built the frontend for UxerSii." },
+        { at: 9.5, text: "This is an app that helps rescue food before it’s thrown away." },
+        { at: 14.7, text: "We recorded people using it, and I saw them get stuck on things that seemed obvious to me." },
+        { at: 20.5, text: "So, because I was the developer, no?" },
+        { at: 24.3, text: "We changed the design, and interaction times dropped by 30%." },
+        { at: 30, text: "This was the same app, the same idea, just easier to use." },
+        { at: 34.9, text: "That’s when it clicked for me." },
+        { at: 37.3, text: "I like that you can watch someone use your work" },
+        { at: 40.7, text: "and know right away if you got it right." },
+        { at: 43.7, text: "So I built this room. This is my room." },
+        { at: 46.4, text: "This is my way to show you that." },
+      ],
+    },
   },
 ];
 
@@ -233,25 +357,6 @@ export const moreWork: Project[] = [
     },
     techStack: ["FastAPI", "Python", "WebSocket", "React"],
     githubUrl: "https://github.com/Seebaastiaan/IA-code-analy",
-  },
-  {
-    id: "luchador",
-    title: "Steal a Luchador!",
-    tagline: "A published Roblox experience.",
-    description:
-      "A Roblox game I developed and published, implementing most of its core functionality independently: user interfaces and game logic, client–server communication through RemoteEvents, and player progress saved with DataStoreService.",
-    year: "2026",
-    role: "Game developer",
-    media: {
-      type: "image",
-      src: "/work/luchador.jpg",
-      alt: "Steal a Luchador! key art: a Roblox character runs from masked wrestlers with a glowing egg.",
-      width: 768,
-      height: 432,
-    },
-    techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
-    liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
-    liveLabel: "Play on Roblox",
   },
   {
     id: "mindfulspace",
@@ -342,7 +447,7 @@ export const skills: { group: string; items: string[] }[] = [
 ];
 
 export const navigation = [
-  { label: "Work", href: "/#work" },
-  { label: "Materials", href: "/#materials" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Work", href: "/work#figures" },
+  { label: "Materials", href: "/work#materials" },
+  { label: "Contact", href: "/work#contact" },
 ];

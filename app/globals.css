@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./room.css";
 
 /* ──────────────────────────────────────────────────────────────
    Plano técnico — the portfolio as a single engineering sheet.
@@ -9,6 +10,7 @@
   --color-paper: #f3f3ee;
   --color-ink: #1b2b9b;
   --color-ink-soft: #55629f;
+  --color-night: #121319;
   --color-line: rgb(27 43 155 / 0.26);
   --color-grid: rgb(27 43 155 / 0.055);
   --color-accent: #e2412b;
