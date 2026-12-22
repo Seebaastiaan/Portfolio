@@ -146,6 +146,27 @@ body {
   color: var(--color-paper);
 }
 
+/* A pair of joined switches, for choosing between two views. */
+.toggle {
+  border: 1px solid var(--color-ink);
+  padding: 6px 12px;
+  background: var(--color-paper);
+  transition:
+    background-color 0.2s var(--ease-draft),
+    color 0.2s var(--ease-draft);
+}
+.toggle + .toggle {
+  border-left: 0;
+}
+.toggle[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.toggle:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 /* ── Dimension line  ├──── 640 PX ────┤ ────────────────────── */
 
 .dim {

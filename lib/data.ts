@@ -31,8 +31,27 @@ export type ModelId =
   | "crate"
   | "ring"
   | "steps"
-  | "journal"
-  | "matrix";
+  | "journal";
+
+export interface ImageMedia {
+  type: "image";
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** A capture taken on a phone, shown on narrow screens. */
+  mobile?: { src: string; width: number; height: number };
+}
+
+/** A short clip. Always shown muted, looping and with its poster. */
+export interface VideoMedia {
+  type: "video";
+  src: string;
+  poster: string;
+  alt: string;
+  width: number;
+  height: number;
+}
 
 export interface Project {
   id: string;
@@ -43,7 +62,10 @@ export interface Project {
   role: string;
   /** Prize or placement, when the project won one. */
   award?: string;
-  model: ModelId;
+  /** The project's real interface. */
+  media: ImageMedia | VideoMedia;
+  /** Optional second view of the figure. */
+  model?: ModelId;
   techStack: string[];
   githubUrl?: string;
   liveUrl?: string;
@@ -61,6 +83,14 @@ export const projects: Project[] = [
     year: "2026",
     role: "Data processing · Frontend & 3D",
     award: "1st place — ISAC Sports Analytics Hackathon",
+    media: {
+      type: "image",
+      src: "/work/stuffplus.jpg",
+      alt: "Stuff+ 2240 pitch simulator, side camera: a 3D ballpark with the pitch path in red, next to the Stuff+ readout and pitch controls.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/stuffplus-mobile.jpg", width: 780, height: 976 },
+    },
     model: "pitch",
     techStack: ["React", "three.js", "Trackman data", "Vercel"],
     githubUrl: "https://github.com/JoahanMorales/stuffplus2240",
@@ -75,6 +105,14 @@ export const projects: Project[] = [
       "A Duolingo-style learning platform for the UNAM entrance exam. Around 1,000 exercises, an SM-2 spaced-repetition engine, XP, lives and daily streaks — behind Google OAuth and Row Level Security on a Supabase-backed progress engine.",
     year: "2025",
     role: "Solo product engineer",
+    media: {
+      type: "image",
+      src: "/work/learnquest.jpg",
+      alt: "LearnQuest learning path for mathematics: a zigzag of lessons with the first one open, subject tabs and daily missions.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/learnquest-mobile.jpg", width: 780, height: 976 },
+    },
     model: "steps",
     techStack: [
       "Next.js",
@@ -95,6 +133,14 @@ export const projects: Project[] = [
       "A digital psychological journal with a Gemini-powered companion. Daily entries, mood trend analytics, and an empathetic chat surface — wrapped in a clean PWA that runs offline-first.",
     year: "2024",
     role: "Design & engineering",
+    media: {
+      type: "image",
+      src: "/work/mindfulspace.jpg",
+      alt: "MindfulSpace demo dashboard with journal streak, wellbeing score and recent entries tagged by mood.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/mindfulspace-mobile.jpg", width: 780, height: 976 },
+    },
     model: "journal",
     techStack: [
       "Next.js",
@@ -116,6 +162,14 @@ export const projects: Project[] = [
     year: "2025",
     role: "Frontend developer",
     award: "Open Source Winner — Mobility & AI Hackathon",
+    media: {
+      type: "image",
+      src: "/work/railsense.jpg",
+      alt: "RailSense trends view for the Mexico City metro: most critical stations, complaints by line and comments for Mixcoac station.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/railsense-mobile.jpg", width: 780, height: 976 },
+    },
     model: "rail",
     techStack: ["Frontend", "Computer Vision", "NLP"],
     githubUrl: "https://github.com/AxolutionsDevs/MobilityAI-Hackaton",
@@ -129,6 +183,14 @@ export const projects: Project[] = [
     year: "2024",
     role: "Frontend developer",
     award: "3rd place nationwide — Best High School Prototype",
+    media: {
+      type: "image",
+      src: "/work/uxersii.jpg",
+      alt: "UxerSii home page: a banner about rescuing food above a row of food categories.",
+      width: 1920,
+      height: 1200,
+      mobile: { src: "/work/uxersii-mobile.jpg", width: 780, height: 976 },
+    },
     model: "crate",
     techStack: ["React", "AI image detection", "Usability testing"],
   },
@@ -139,22 +201,17 @@ export const projects: Project[] = [
     description:
       "A Roblox game I developed and published, implementing most of its core functionality independently: user interfaces and game logic, client–server communication through RemoteEvents, and player progress saved with DataStoreService.",
     role: "Game developer",
+    media: {
+      type: "image",
+      src: "/work/luchador.jpg",
+      alt: "Steal a Luchador! key art: a Roblox character runs from masked wrestlers with a glowing egg.",
+      width: 768,
+      height: 432,
+    },
     model: "ring",
     techStack: ["Roblox Studio", "Luau", "RemoteEvents", "DataStoreService"],
     liveUrl: "https://www.roblox.com/games/119704902099957/Steal-a-Luchador",
     liveLabel: "Play on Roblox",
-  },
-  {
-    id: "lanczos",
-    title: "Algoritmo Lanczos",
-    tagline: "Eigenvalue approximation in pure C.",
-    description:
-      "A C implementation of the Lanczos algorithm for approximating eigenvalues and eigenvectors of large symmetric matrices. Generates random matrices, normalizes vectors, and builds the resulting tridiagonal matrix.",
-    year: "2024",
-    role: "Numerical methods coursework",
-    model: "matrix",
-    techStack: ["C", "Linear Algebra", "Numerical Methods"],
-    githubUrl: "https://github.com/Seebaastiaan/AlgoritmoLanczos",
   },
 ];
 
