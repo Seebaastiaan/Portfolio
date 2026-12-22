@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { personalInfo } from "@/lib/data";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -16,19 +17,15 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const description =
-  "Sebastian Jara, software engineer in Mexico City. A portfolio drawn as a single engineering sheet, with every project as a 3D model you can turn.";
+const title = `${personalInfo.name} — ${personalInfo.role}`;
+const description = `${personalInfo.name}, frontend engineer in Mexico City. ${personalInfo.subheadline}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://portfolio-sebas-jara24.vercel.app"),
-  title: "Sebastian Jara — Software Engineer",
+  title,
   description,
-  openGraph: {
-    title: "Sebastian Jara — Software Engineer",
-    description,
-    type: "website",
-    url: "/",
-  },
+  openGraph: { title, description, type: "website", url: "/" },
+  twitter: { card: "summary_large_image", title, description },
   icons: {
     icon: "/icon.png",
   },
